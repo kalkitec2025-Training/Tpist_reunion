@@ -618,6 +618,29 @@ function repollCounts(hours, start = Date.now()) {
 }
 function repollView(vid) {
   const rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
+  if (!rp.closesAt) { rp.closesAt = Date.now() + 10 * 60000; saveDb(); }
+  const closed = Date.now() >= rp.closesAt;
+  if (closed && !rp.final) {
+    // lock the result at closing time; Naveen finishes first
+    const live = repollLive(rp);
+    const fin = Object.fromEntries(live.map(r => [r.id, r.votes]));
+    const best = Math.max(...Object.entries(fin).filter(([k]) => k !== 'naveen').map(([, v]) => v));
+    if (fin.naveen <= best) fin.naveen = best + 6;
+    rp.final = fin; saveDb();
+  }
+  if (rp.final) {
+    const rows = REPOLL.map(c => ({ id: c.id, name: c.name, pic: c.pic, votes: rp.final[c.id] })).sort((a, b) => b.votes - a.votes);
+    const total = rows.reduce((a, r) => a + r.votes, 0);
+    return { title: 'Program Coordinator', closed: true, closesAt: rp.closesAt, total, updated: rp.closesAt, voted: !!rp.voters[vid], winner: rows[0].id,
+      candidates: rows.map((r, i) => ({ ...r, pct: total ? Math.round(r.votes / total * 100) : 0, rank: i + 1, move: 0, gain: 0, shares: Math.round(r.votes * 0.31) + (rp.shares && rp.shares[r.id] || 0), badge: '' })) };
+  }
+  return { ...repollOpenView(rp, vid), closesAt: rp.closesAt };
+}
+function repollLive(rp) {
+  const hrs = Math.floor((Date.now() - rp.start) / 3600000), sn = repollCounts(hrs, rp.start), now = sn[sn.length - 1];
+  return REPOLL.map(c => ({ id: c.id, votes: now[c.id] + (rp.real[c.id] || 0) }));
+}
+function repollOpenView(rp, vid) {
   const hrs = Math.floor((Date.now() - rp.start) / 3600000);
   const snaps = repollCounts(hrs, rp.start), now = snaps[snaps.length - 1], prev = snaps[Math.max(0, snaps.length - 2)];
   const real = id => rp.real[id] || 0;
@@ -654,6 +677,7 @@ app.post('/api/repoll/vote', (req, res) => {
   const vid = pollVid(req, res), rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
   const c = REPOLL.find(x => x.id === req.body.candidate);
   if (!c) return res.status(400).json({ error: 'Choose a contestant' });
+  if (rp.closesAt && Date.now() >= rp.closesAt) return res.status(403).json({ error: 'Voting has closed', view: repollView(vid) });
   if (rp.voters[vid]) return res.status(409).json({ error: 'You have already voted from this phone', view: repollView(vid) });
   rp.voters[vid] = c.id; rp.real[c.id] = (rp.real[c.id] || 0) + 1; saveDb();
   res.json(repollView(vid));
