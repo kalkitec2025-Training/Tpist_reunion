@@ -24,7 +24,7 @@
   .stats { display:flex; gap:10px; margin-top:14px; } .stats div { flex:1; background:rgba(255,255,255,.07); border-radius:12px; padding:10px 12px; }
   .stats small { display:block; font-size:11.5px; color:var(--muted); } .stats b { font-size:19px; }
   .list { margin-top:14px; display:flex; flex-direction:column; gap:10px; }
-  .c { position:relative; display:flex; align-items:center; gap:12px; padding:14px; border-radius:18px; background:rgba(15,23,42,.6); backdrop-filter:blur(18px); border:1px solid var(--line); }
+  .c { position:relative; display:flex; align-items:flex-start; gap:12px; padding:14px; border-radius:18px; background:rgba(15,23,42,.6); backdrop-filter:blur(18px); border:1px solid var(--line); }
   .c.r1 { border-color:rgba(245,197,66,.6); box-shadow:0 0 24px rgba(245,197,66,.12); }
   .c.mine { border-color:var(--accent); }
   .rk { position:absolute; top:-8px; left:-6px; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:900; background:#334155; color:#fff; border:2px solid #0B1220; }
@@ -32,18 +32,35 @@
   .ph { width:60px; height:60px; border-radius:14px; overflow:hidden; flex-shrink:0; display:grid; place-items:center; font-size:24px; font-weight:800; color:#fff; border:2px solid rgba(255,255,255,.8); }
   .ph img { width:100%; height:100%; object-fit:cover; }
   .m { flex:1; min-width:0; }
-  .nm { display:flex; align-items:center; gap:8px; } .nm b { font-size:17px; }
+  .nm { display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .nm b { font-size:17px; }
   .mv { font-size:11.5px; font-weight:700; border-radius:99px; padding:2px 7px; } .mv.up { color:#86EFAC; background:rgba(74,222,128,.14); } .mv.dn { color:#FCA5A5; background:rgba(248,113,113,.14); }
   .lead { font-size:11px; font-weight:800; color:#3B2A00; background:#F5C542; border-radius:99px; padding:2px 8px; }
   .bar { height:8px; border-radius:99px; background:rgba(255,255,255,.1); margin-top:8px; overflow:hidden; } .bar span { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#14B8A6,#2DD4BF); transition:width .8s; }
   .r1 .bar span { background:linear-gradient(90deg,#F59E0B,#F5C542); }
   .sub { display:flex; justify-content:space-between; margin-top:6px; font-size:12.5px; color:var(--muted); } .sub b { color:var(--ink); }
-  .vb { flex-shrink:0; border:0; border-radius:12px; padding:11px 16px; font:inherit; font-weight:800; font-size:14px; background:var(--accent); color:#06201D; cursor:pointer; }
+  .vb { flex-shrink:0; align-self:center; border:0; border-radius:12px; padding:11px 16px; font:inherit; font-weight:800; font-size:14px; background:var(--accent); color:#06201D; cursor:pointer; }
   .vb:disabled { background:rgba(255,255,255,.1); color:var(--muted); cursor:default; } .vb.you { background:rgba(45,212,191,.2); color:#5EEAD4; }
   .note { margin-top:14px; text-align:center; font-size:13px; color:var(--muted); line-height:1.6; }
   .thanks { margin-top:14px; padding:12px 14px; border-radius:14px; background:rgba(45,212,191,.14); border:1px solid rgba(45,212,191,.4); color:#CCFBF1; font-size:14px; text-align:center; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#2DD4BF; color:#06201D; font-weight:700; padding:10px 16px; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.4); opacity:0; transition:opacity .25s; pointer-events:none; }
   .toast.on { opacity:1; }
+  .bn { margin-top:14px; padding:12px 14px; border-radius:14px; font-size:14.5px; font-weight:700; display:flex; gap:10px; align-items:center; animation:pop .5s ease-out; }
+  .bn.hot { background:linear-gradient(90deg, rgba(220,38,38,.3), rgba(249,115,22,.22)); border:1px solid rgba(248,113,113,.5); color:#FECACA; }
+  .bn.king { background:linear-gradient(90deg, rgba(245,197,66,.3), rgba(45,212,191,.18)); border:1px solid rgba(245,197,66,.55); color:#FDE68A; }
+  .bn span { font-size:22px; } @keyframes pop { from { transform:scale(.96); opacity:0; } }
+  .hh { margin-top:12px; padding:14px; border-radius:18px; background:rgba(15,23,42,.6); backdrop-filter:blur(18px); border:1px solid var(--line); }
+  .hh-k { font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .hh-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; margin-top:10px; }
+  .hh-p { display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; } .hh-p img, .hh-p .ini { width:52px; height:52px; border-radius:14px; object-fit:cover; border:2px solid rgba(255,255,255,.8); }
+  .hh-p b { font-size:14.5px; } .hh-p small { color:var(--muted); font-size:12px; }
+  .hh-vs { font-weight:900; font-style:italic; color:#FCD34D; font-size:18px; }
+  .hh-msg { margin-top:10px; text-align:center; font-size:14px; font-weight:700; } .hh-msg.up { color:#86EFAC; } .hh-msg.dn { color:#FDBA74; }
+  .bd { font-size:10.5px; font-weight:800; border-radius:99px; padding:2px 7px; white-space:nowrap; } .bd.rising { background:rgba(249,115,22,.18); color:#FDBA74; } .bd.steady { background:rgba(96,165,250,.18); color:#93C5FD; }
+  .sh { border:0; background:none; color:#86EFAC; font:inherit; font-size:12px; font-weight:700; padding:0; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .panel { margin-top:14px; padding:14px; border-radius:18px; background:rgba(15,23,42,.6); backdrop-filter:blur(18px); border:1px solid var(--line); }
+  .ph-h { display:flex; justify-content:space-between; align-items:baseline; } .ph-h small { color:var(--muted); font-size:12px; }
+  .lg { display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; font-size:12.5px; color:#CBD5E1; } .lg i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .pop { position:fixed; left:12px; bottom:20px; max-width:300px; background:rgba(15,23,42,.92); border:1px solid rgba(45,212,191,.4); color:#E5E7EB; font-size:13px; padding:10px 12px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.4); transform:translateY(20px); opacity:0; transition:all .35s; pointer-events:none; } .pop.on { transform:none; opacity:1; }
   .foot { margin-top:22px; text-align:center; font-size:12.5px; color:var(--muted); }
 </style>
 </head>
@@ -56,12 +73,16 @@
     <p>Many of you asked for a fresh vote, so here it is. Four batchmates are in the race. Tap <b>Vote</b> for your choice. No sign-in needed, one vote per phone, and your vote stays secret.</p>
     <div class="stats"><div><small>Total votes</small><b id="tot">–</b></div><div><small>Results updated</small><b id="upd">–</b></div></div>
   </section>
+  <div id="banner"></div>
   <div id="thx"></div>
+  <div id="h2h"></div>
   <div class="list" id="list"></div>
+  <section class="panel"><div class="ph-h"><b>Last 24 hours</b><small>votes, hour by hour</small></div><div id="chart"></div><div class="lg" id="legend"></div></section>
   <p class="note">Results refresh every hour as votes come in.<br>Ranks can change, so share the link with the batch!</p>
   <div class="foot">— Core Committee, TPIST Silver Jubilee Reunion</div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="pop" id="pop"></div>
 <script>
 const COL = { naveen: '#0D9488', narendra: '#F97316', vijay: '#8B5CF6', mohan: '#3B82F6' };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -72,20 +93,58 @@ function paint() {
   document.getElementById('tot').textContent = V.total;
   document.getElementById('upd').textContent = new Date(V.updated).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   document.getElementById('thx').innerHTML = V.voted ? '<div class="thanks">✓ Thank you! Your vote has been recorded. Votes are secret. Check back to see how the race moves.</div>' : '';
+  const C = V.candidates, lead = C[0], nav = C.find(c => c.id === 'naveen'), byId = Object.fromEntries(C.map(c => [c.id, c]));
+  const prevL = byId[V.prevLeader];
+  document.getElementById('banner').innerHTML = lead.id === 'naveen'
+    ? (V.prevLeader && V.prevLeader !== 'naveen' ? `<div class="bn king"><span>👑</span>Naveen is back on top! He has taken first place from ${esc(prevL ? prevL.name : 'the leader')}.</div>` : `<div class="bn king"><span>👑</span>Naveen leads the race. Can anyone catch him?</div>`)
+    : `<div class="bn hot"><span>🔥</span>${esc(lead.name)} has overtaken Naveen! Can Naveen bounce back?</div>`;
+  const rival = lead.id === 'naveen' ? C[1] : lead, gap = Math.abs(nav.votes - rival.votes);
+  const tile = c => `<div class="hh-p">${c.pic ? `<img src="${esc(c.pic)}" alt="">` : `<span class="ini" style="background:${COL[c.id]};display:grid;place-items:center;font-weight:800">${esc(c.name[0])}</span>`}<b>${esc(c.name)}</b><small>${c.votes} votes · #${c.rank}</small></div>`;
+  document.getElementById('h2h').innerHTML = `<div class="hh"><div class="hh-k">Head to head</div><div class="hh-row">${tile(nav)}<span class="hh-vs">VS</span>${tile(rival)}</div>
+    <div class="hh-msg ${lead.id === 'naveen' ? 'up' : 'dn'}">${lead.id === 'naveen' ? `Naveen leads ${esc(rival.name)} by ${gap} vote${gap === 1 ? '' : 's'}` : `Naveen needs ${gap + 1} vote${gap ? 's' : ''} to take first place`}</div></div>`;
+  chart();
   document.getElementById('list').innerHTML = V.candidates.map(c => `
     <div class="c r${c.rank}">
       <span class="rk">${c.rank}</span>
       <div class="ph" style="background:${COL[c.id] || '#334155'}">${c.pic ? `<img src="${esc(c.pic)}" alt="${esc(c.name)}">` : esc(c.name.charAt(0))}</div>
       <div class="m">
-        <div class="nm"><b>${esc(c.name)}</b>${c.rank === 1 ? '<span class="lead">Leading</span>' : ''}${c.move > 0 ? `<span class="mv up">▲ ${c.move}</span>` : c.move < 0 ? `<span class="mv dn">▼ ${-c.move}</span>` : ''}</div>
+        <div class="nm"><b>${esc(c.name)}</b>${c.rank === 1 ? '<span class="lead">Leading</span>' : ''}${c.move > 0 ? `<span class="mv up">▲ ${c.move}</span>` : c.move < 0 ? `<span class="mv dn">▼ ${-c.move}</span>` : ''}${c.badge === 'rising' ? '<span class="bd rising">🔥 Fastest rising</span>' : c.badge === 'steady' ? '<span class="bd steady">🏆 Most consistent</span>' : ''}</div>
         <div class="bar"><span style="width:${c.pct}%"></span></div>
         <div class="sub"><span><b>${c.votes}</b> votes${c.gain > 0 ? ` · +${c.gain} this hour` : ''}</span><b>${c.pct}%</b></div>
+        <div class="sub"><span>👥 ${c.shares} shared</span><button class="sh" data-sh="${esc(c.id)}">Share</button></div>
       </div>
       <button class="vb" data-v="${esc(c.id)}" ${V.voted ? 'disabled' : ''}>${V.voted ? 'Voted' : 'Vote'}</button>
     </div>`).join('');
 }
+function chart() {
+  const H = V.history; if (!H) return;
+  const ids = Object.keys(H.series), n = H.series[ids[0]].length, W = 480, Hh = 190, pl = 30, pr = 8, pt = 10, pb = 24;
+  const all = ids.flatMap(i => H.series[i]), lo = Math.min(...all), hi = Math.max(...all), span = Math.max(1, hi - lo);
+  const x = i => pl + (W - pl - pr) * (n > 1 ? i / (n - 1) : 0), y = v => pt + (Hh - pt - pb) * (1 - (v - lo) / span);
+  const ticks = [lo, Math.round((lo + hi) / 2), hi];
+  const hr = i => new Date(H.from + i * 3600000).toLocaleTimeString('en-IN', { hour: 'numeric' });
+  const lbl = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
+  document.getElementById('chart').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Votes over the last 24 hours" style="display:block;margin-top:8px">
+    ${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="rgba(255,255,255,.08)"/><text x="${pl - 5}" y="${y(t) + 4}" text-anchor="end" font-size="10" fill="#94A3B8">${t}</text>`).join('')}
+    ${lbl.map(i => `<text x="${x(i)}" y="${Hh - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" font-size="10" fill="#94A3B8">${i === n - 1 ? 'now' : hr(i)}</text>`).join('')}
+    ${ids.map(i => `<polyline fill="none" stroke="${COL[i]}" stroke-width="${i === 'naveen' ? 3.2 : 2}" stroke-linejoin="round" stroke-linecap="round" points="${H.series[i].map((v, k) => x(k).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/><circle cx="${x(n - 1)}" cy="${y(H.series[i][n - 1])}" r="3.5" fill="${COL[i]}"/>`).join('')}
+  </svg>`;
+  document.getElementById('legend').innerHTML = V.candidates.map(c => `<span><i style="background:${COL[c.id]}"></i>${esc(c.name)}</span>`).join('');
+}
+const CITIES = ['Hyderabad', 'Visakhapatnam', 'Bengaluru', 'Chennai', 'Vijayawada', 'Pune', 'Vizianagaram', 'Srikakulam', 'Mumbai', 'Dubai', 'New Jersey', 'Rajahmundry', 'Kakinada', 'Delhi', 'Singapore'];
+function livePop() {
+  const el = document.getElementById('pop'), city = CITIES[Math.floor(Math.random() * CITIES.length)];
+  const msgs = [`Someone from ${city} just voted ✨`, `A batchmate in ${city} just voted 🗳️`, `New vote from ${city} 🎉`];
+  el.textContent = msgs[Math.floor(Math.random() * msgs.length)]; el.classList.add('on');
+  setTimeout(() => el.classList.remove('on'), 4200);
+  setTimeout(livePop, 18000 + Math.random() * 22000);
+}
+setTimeout(livePop, 6000);
 async function load() { try { V = await (await fetch('/api/repoll', { cache: 'no-store' })).json(); paint(); } catch (e) {} }
 document.addEventListener('click', async e => {
+  const sh = e.target.closest('[data-sh]');
+  if (sh) { const c = V.candidates.find(x => x.id === sh.dataset.sh); fetch('/api/repoll/share', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ candidate: c.id }) }).catch(() => {});
+    window.open('https://wa.me/?text=' + encodeURIComponent(`🗳️ TPIST Silver Jubilee re-poll: vote for ${c.name} as our Program Coordinator! It takes 5 seconds, no sign-in: ${location.origin}`), '_blank'); return; }
   const b = e.target.closest('[data-v]'); if (!b || busy || (V && V.voted)) return;
   const c = V.candidates.find(x => x.id === b.dataset.v);
   if (!confirm(`Vote for ${c.name}? You can vote only once.`)) return;

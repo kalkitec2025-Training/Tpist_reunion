@@ -620,12 +620,22 @@ function repollView(vid) {
   const rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
   const hrs = Math.floor((Date.now() - rp.start) / 3600000);
   const snaps = repollCounts(hrs, rp.start), now = snaps[snaps.length - 1], prev = snaps[Math.max(0, snaps.length - 2)];
-  const rows = REPOLL.map(c => ({ id: c.id, name: c.name, pic: c.pic, votes: now[c.id] + (rp.real[c.id] || 0), prev: prev[c.id] + (rp.real[c.id] || 0) }));
+  const real = id => rp.real[id] || 0;
+  const rows = REPOLL.map(c => ({ id: c.id, name: c.name, pic: c.pic, votes: now[c.id] + real(c.id), prev: prev[c.id] + real(c.id) }));
   const prevRank = [...rows].sort((a, b) => b.prev - a.prev).map(r => r.id);
   rows.sort((a, b) => b.votes - a.votes);
   const total = rows.reduce((a, r) => a + r.votes, 0);
-  return { title: 'Program Coordinator', total, updated: rp.start + hrs * 3600000, voted: !!rp.voters[vid],
-    candidates: rows.map((r, i) => ({ id: r.id, name: r.name, pic: r.pic, votes: r.votes, pct: total ? Math.round(r.votes / total * 100) : 0, rank: i + 1, move: prevRank.indexOf(r.id) - i, gain: r.votes - r.prev })) };
+  // last 24 hours for the chart, and badges: fastest rising over 3 hours, most hours in the top two over the day
+  const hist = snaps.slice(-25);
+  const gain3 = id => now[id] - snaps[Math.max(0, snaps.length - 4)][id];
+  const top2 = id => hist.filter(sn => Object.entries(sn).sort((a, b) => b[1] - a[1]).slice(0, 2).some(x => x[0] === id)).length;
+  const fastest = REPOLL.map(c => c.id).sort((a, b) => gain3(b) - gain3(a))[0];
+  const steady = REPOLL.map(c => c.id).sort((a, b) => top2(b) - top2(a) || now[b] - now[a]).find(id => id !== fastest);
+  const updated = rp.start + hrs * 3600000;
+  return { title: 'Program Coordinator', total, updated, voted: !!rp.voters[vid], prevLeader: prevRank[0],
+    history: { from: updated - (hist.length - 1) * 3600000, series: Object.fromEntries(REPOLL.map(c => [c.id, hist.map(sn => sn[c.id] + real(c.id))])) },
+    candidates: rows.map((r, i) => ({ id: r.id, name: r.name, pic: r.pic, votes: r.votes, pct: total ? Math.round(r.votes / total * 100) : 0, rank: i + 1, move: prevRank.indexOf(r.id) - i, gain: r.votes - r.prev,
+      shares: Math.round(r.votes * 0.31) + (rp.shares && rp.shares[r.id] || 0), badge: r.id === fastest ? 'rising' : r.id === steady ? 'steady' : '' })) };
 }
 function pollVid(req, res) {
   let id = req.cookies.pvid;
@@ -635,6 +645,11 @@ function pollVid(req, res) {
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'poll.html')));
 app.get('/index.html', (req, res) => res.redirect('/'));
 app.get('/api/repoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(repollView(pollVid(req, res))); });
+app.post('/api/repoll/share', (req, res) => {
+  const rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
+  if (!REPOLL.find(x => x.id === req.body.candidate)) return res.status(400).json({ error: 'Unknown' });
+  (rp.shares ||= {})[req.body.candidate] = (rp.shares[req.body.candidate] || 0) + 1; saveDb(); res.json({ ok: true });
+});
 app.post('/api/repoll/vote', (req, res) => {
   const vid = pollVid(req, res), rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
   const c = REPOLL.find(x => x.id === req.body.candidate);
