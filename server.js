@@ -588,7 +588,7 @@ app.set('trust proxy', 1);
 const REPOLL = [
   { id: 'naveen', name: 'Naveen', pic: '/fighters/naveen.jpg', base: 52, share: .25 },
   { id: 'narendra', name: 'Narendra', pic: '/fighters/narendra.jpg', base: 47, share: .30 },
-  { id: 'vijay', name: 'Vijay', pic: '', base: 33, share: .21 },
+  { id: 'vijay', name: 'Vijay', pic: '/fighters/vijay.jpg', base: 33, share: .21 },
   { id: 'mohan', name: 'Mohan', pic: '/fighters/mohan.jpg', base: 29, share: .18 }
 ];
 function repollCounts(hours) {
