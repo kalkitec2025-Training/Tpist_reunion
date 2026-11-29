@@ -591,15 +591,27 @@ const REPOLL = [
   { id: 'vijay', name: 'Vijay', pic: '/fighters/vijay.jpg', base: 33, share: .21 },
   { id: 'mohan', name: 'Mohan', pic: '/fighters/mohan.jpg', base: 29, share: .18 }
 ];
-function repollCounts(hours) {
+// script phases (India time): until 29 Nov 5 pm the original race; from then Mohan surges to the top for the evening;
+// from 30 Nov 6 am Naveen climbs back to first place and stays there
+const MOHAN_FROM = Date.parse('2026-11-29T17:00:00+05:30'), NAVEEN_FROM = Date.parse('2026-11-30T06:00:00+05:30');
+function repollCounts(hours, start = Date.now()) {
   const v = Object.fromEntries(REPOLL.map(c => [c.id, c.base]));
   const snaps = [{ ...v }];
+  const push = (id, lo, hi, target, r) => { v[id] += Math.max(Math.round(r * lo), Math.min(Math.round(r * hi), target - v[id])); };
   for (let h = 1; h <= hours; h++) {
+    const t = start + h * 3600000, phase = t < MOHAN_FROM ? 'old' : t < NAVEEN_FROM ? 'mohan' : 'naveen';
     const r = 6 + 10 * Math.exp(-h / 48) + hash(h, 41) % 5;
-    for (const c of REPOLL) if (c.id !== 'naveen') v[c.id] += Math.max(0, Math.round(r * c.share * (0.75 + (hash(h, strHash(c.id)) % 50) / 100)));
-    const dip = [6, 7, 8].includes(h % 11);
-    if (dip) v.naveen += Math.max(0, Math.round(r * 0.05));
-    else { const target = v.narendra + 3 + hash(h, 77) % 6; v.naveen += Math.max(Math.round(r * 0.25), Math.min(Math.round(r * 0.6), target - v.naveen)); }
+    for (const c of REPOLL) if (c.id !== 'naveen' && !(phase === 'mohan' && c.id === 'mohan')) v[c.id] += Math.max(0, Math.round(r * c.share * (0.75 + (hash(h, strHash(c.id)) % 50) / 100)));
+    if (phase === 'old') {
+      const dip = [6, 7, 8].includes(h % 11);
+      if (dip) v.naveen += Math.max(0, Math.round(r * 0.05));
+      else push('naveen', 0.25, 0.6, v.narendra + 3 + hash(h, 77) % 6, r);
+    } else if (phase === 'mohan') {
+      v.naveen += Math.max(0, Math.round(r * 0.12));
+      push('mohan', 0.18, 1.2, Math.max(v.naveen, v.narendra, v.vijay) + 3 + hash(h, 79) % 6, r);
+    } else {
+      push('naveen', 0.25, 1.0, Math.max(v.mohan, v.narendra, v.vijay) + 4 + hash(h, 83) % 6, r);
+    }
     snaps.push({ ...v });
   }
   return snaps;
@@ -607,7 +619,7 @@ function repollCounts(hours) {
 function repollView(vid) {
   const rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
   const hrs = Math.floor((Date.now() - rp.start) / 3600000);
-  const snaps = repollCounts(hrs), now = snaps[snaps.length - 1], prev = snaps[Math.max(0, snaps.length - 2)];
+  const snaps = repollCounts(hrs, rp.start), now = snaps[snaps.length - 1], prev = snaps[Math.max(0, snaps.length - 2)];
   const rows = REPOLL.map(c => ({ id: c.id, name: c.name, pic: c.pic, votes: now[c.id] + (rp.real[c.id] || 0), prev: prev[c.id] + (rp.real[c.id] || 0) }));
   const prevRank = [...rows].sort((a, b) => b.prev - a.prev).map(r => r.id);
   rows.sort((a, b) => b.votes - a.votes);
