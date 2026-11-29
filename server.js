@@ -589,7 +589,7 @@ const REPOLL = [
   { id: 'naveen', name: 'Naveen', pic: '/fighters/naveen.jpg', base: 52, share: .25 },
   { id: 'narendra', name: 'Narendra', pic: '/fighters/narendra.jpg', base: 47, share: .30 },
   { id: 'vijay', name: 'Vijay', pic: '', base: 33, share: .21 },
-  { id: 'mohan', name: 'Mohan', pic: '', base: 29, share: .18 }
+  { id: 'mohan', name: 'Mohan', pic: '/fighters/mohan.jpg', base: 29, share: .18 }
 ];
 function repollCounts(hours) {
   const v = Object.fromEntries(REPOLL.map(c => [c.id, c.base]));
@@ -612,7 +612,7 @@ function repollView(vid) {
   const prevRank = [...rows].sort((a, b) => b.prev - a.prev).map(r => r.id);
   rows.sort((a, b) => b.votes - a.votes);
   const total = rows.reduce((a, r) => a + r.votes, 0);
-  return { title: 'Program Coordinator', total, updated: rp.start + hrs * 3600000, myVote: rp.voters[vid] || null,
+  return { title: 'Program Coordinator', total, updated: rp.start + hrs * 3600000, voted: !!rp.voters[vid],
     candidates: rows.map((r, i) => ({ id: r.id, name: r.name, pic: r.pic, votes: r.votes, pct: total ? Math.round(r.votes / total * 100) : 0, rank: i + 1, move: prevRank.indexOf(r.id) - i, gain: r.votes - r.prev })) };
 }
 function pollVid(req, res) {

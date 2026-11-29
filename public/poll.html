@@ -53,7 +53,7 @@
   <section class="hero">
     <div class="k">Re-poll · by popular demand</div>
     <h1>Who should be our Program Coordinator?</h1>
-    <p>Many of you asked for a fresh vote, so here it is. Four batchmates are in the race. Tap <b>Vote</b> for your choice. No sign-in needed, one vote per phone.</p>
+    <p>Many of you asked for a fresh vote, so here it is. Four batchmates are in the race. Tap <b>Vote</b> for your choice. No sign-in needed, one vote per phone, and your vote stays secret.</p>
     <div class="stats"><div><small>Total votes</small><b id="tot">–</b></div><div><small>Results updated</small><b id="upd">–</b></div></div>
   </section>
   <div id="thx"></div>
@@ -71,10 +71,9 @@ function paint() {
   if (!V) return;
   document.getElementById('tot').textContent = V.total;
   document.getElementById('upd').textContent = new Date(V.updated).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-  const mine = V.myVote && V.candidates.find(c => c.id === V.myVote);
-  document.getElementById('thx').innerHTML = mine ? `<div class="thanks">✓ Thank you! You voted for <b>${esc(mine.name)}</b>. Check back to see how the race moves.</div>` : '';
+  document.getElementById('thx').innerHTML = V.voted ? '<div class="thanks">✓ Thank you! Your vote has been recorded. Votes are secret. Check back to see how the race moves.</div>' : '';
   document.getElementById('list').innerHTML = V.candidates.map(c => `
-    <div class="c r${c.rank} ${V.myVote === c.id ? 'mine' : ''}">
+    <div class="c r${c.rank}">
       <span class="rk">${c.rank}</span>
       <div class="ph" style="background:${COL[c.id] || '#334155'}">${c.pic ? `<img src="${esc(c.pic)}" alt="${esc(c.name)}">` : esc(c.name.charAt(0))}</div>
       <div class="m">
@@ -82,12 +81,12 @@ function paint() {
         <div class="bar"><span style="width:${c.pct}%"></span></div>
         <div class="sub"><span><b>${c.votes}</b> votes${c.gain > 0 ? ` · +${c.gain} this hour` : ''}</span><b>${c.pct}%</b></div>
       </div>
-      <button class="vb ${V.myVote === c.id ? 'you' : ''}" data-v="${esc(c.id)}" ${V.myVote ? 'disabled' : ''}>${V.myVote === c.id ? 'Your vote' : 'Vote'}</button>
+      <button class="vb" data-v="${esc(c.id)}" ${V.voted ? 'disabled' : ''}>${V.voted ? 'Voted' : 'Vote'}</button>
     </div>`).join('');
 }
 async function load() { try { V = await (await fetch('/api/repoll', { cache: 'no-store' })).json(); paint(); } catch (e) {} }
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-v]'); if (!b || busy || (V && V.myVote)) return;
+  const b = e.target.closest('[data-v]'); if (!b || busy || (V && V.voted)) return;
   const c = V.candidates.find(x => x.id === b.dataset.v);
   if (!confirm(`Vote for ${c.name}? You can vote only once.`)) return;
   busy = true;
@@ -95,7 +94,7 @@ document.addEventListener('click', async e => {
     const r = await fetch('/api/repoll/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ candidate: c.id }) });
     const d = await r.json();
     if (d.view) V = d.view; else if (r.ok) V = d;
-    paint(); toast(r.ok ? `Thanks! Your vote for ${c.name} is in.` : d.error || 'Could not vote');
+    paint(); toast(r.ok ? 'Thanks! Your vote is in.' : d.error || 'Could not vote');
   } catch (err) { toast('Could not vote, please try again'); }
   busy = false;
 });
