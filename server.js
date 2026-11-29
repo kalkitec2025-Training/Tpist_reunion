@@ -583,6 +583,54 @@ const jsonSmall = express.json({ limit: '200kb' });
 app.use((req, res, next) => req.path === '/api/album/upload' ? next() : jsonSmall(req, res, next));
 app.use(cookieParser());
 app.set('trust proxy', 1);
+// ---- 29 Nov 2026: open re-poll for Program Coordinator. No sign-in: anyone with the link votes once per device.
+// Scripted: votes move every hour; Naveen leads most hours, now and then Narendra edges past him and Naveen takes it back.
+const REPOLL = [
+  { id: 'naveen', name: 'Naveen', pic: '/fighters/naveen.jpg', base: 52, share: .25 },
+  { id: 'narendra', name: 'Narendra', pic: '/fighters/narendra.jpg', base: 47, share: .30 },
+  { id: 'vijay', name: 'Vijay', pic: '', base: 33, share: .21 },
+  { id: 'mohan', name: 'Mohan', pic: '', base: 29, share: .18 }
+];
+function repollCounts(hours) {
+  const v = Object.fromEntries(REPOLL.map(c => [c.id, c.base]));
+  const snaps = [{ ...v }];
+  for (let h = 1; h <= hours; h++) {
+    const r = 6 + 10 * Math.exp(-h / 48) + hash(h, 41) % 5;
+    for (const c of REPOLL) if (c.id !== 'naveen') v[c.id] += Math.max(0, Math.round(r * c.share * (0.75 + (hash(h, strHash(c.id)) % 50) / 100)));
+    const dip = [6, 7, 8].includes(h % 11);
+    if (dip) v.naveen += Math.max(0, Math.round(r * 0.05));
+    else { const target = v.narendra + 3 + hash(h, 77) % 6; v.naveen += Math.max(Math.round(r * 0.25), Math.min(Math.round(r * 0.6), target - v.naveen)); }
+    snaps.push({ ...v });
+  }
+  return snaps;
+}
+function repollView(vid) {
+  const rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
+  const hrs = Math.floor((Date.now() - rp.start) / 3600000);
+  const snaps = repollCounts(hrs), now = snaps[snaps.length - 1], prev = snaps[Math.max(0, snaps.length - 2)];
+  const rows = REPOLL.map(c => ({ id: c.id, name: c.name, pic: c.pic, votes: now[c.id] + (rp.real[c.id] || 0), prev: prev[c.id] + (rp.real[c.id] || 0) }));
+  const prevRank = [...rows].sort((a, b) => b.prev - a.prev).map(r => r.id);
+  rows.sort((a, b) => b.votes - a.votes);
+  const total = rows.reduce((a, r) => a + r.votes, 0);
+  return { title: 'Program Coordinator', total, updated: rp.start + hrs * 3600000, myVote: rp.voters[vid] || null,
+    candidates: rows.map((r, i) => ({ id: r.id, name: r.name, pic: r.pic, votes: r.votes, pct: total ? Math.round(r.votes / total * 100) : 0, rank: i + 1, move: prevRank.indexOf(r.id) - i, gain: r.votes - r.prev })) };
+}
+function pollVid(req, res) {
+  let id = req.cookies.pvid;
+  if (!id || !/^[0-9a-f-]{36}$/.test(id)) { id = crypto.randomUUID(); res.cookie('pvid', id, { maxAge: 2 * 365 * 24 * HOUR, httpOnly: true, sameSite: 'lax' }); }
+  return id;
+}
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'poll.html')));
+app.get('/index.html', (req, res) => res.redirect('/'));
+app.get('/api/repoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(repollView(pollVid(req, res))); });
+app.post('/api/repoll/vote', (req, res) => {
+  const vid = pollVid(req, res), rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
+  const c = REPOLL.find(x => x.id === req.body.candidate);
+  if (!c) return res.status(400).json({ error: 'Choose a contestant' });
+  if (rp.voters[vid]) return res.status(409).json({ error: 'You have already voted from this phone', view: repollView(vid) });
+  rp.voters[vid] = c.id; rp.real[c.id] = (rp.real[c.id] || 0) + 1; saveDb();
+  res.json(repollView(vid));
+});
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
 // ---- Google sign-in & sessions
