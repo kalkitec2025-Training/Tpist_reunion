@@ -74,7 +74,13 @@ function showLock(err) {
     <form id="lock"><label for="code">Access code</label><input id="code" autocomplete="off" autocapitalize="characters" required>
     <label for="me">Your name</label><input id="me" value="${esc(ME)}" placeholder="So others see who called" required>
     <div class="row" style="margin-top:14px"><button class="btn">Open the list</button></div>
-    ${err ? `<p class="hint" style="color:#FCA5A5">${esc(err)}</p>` : ''}</form></div>`;
+    ${err ? `<p class="hint" style="color:#FCA5A5">${esc(err)}</p>` : ''}</form></div>
+    <div class="card" id="reqBox"><b>Don't have the access code?</b>
+    <p class="hint">Request access and the Reunion WhatsApp group admins will share the code with you.</p>
+    <form id="req"><label for="rn">Your name</label><input id="rn" value="${esc(ME)}" required>
+    <label for="rp">Phone number</label><input id="rp" type="tel" inputmode="tel" required placeholder="98765 43210">
+    <label for="rt">Message (optional)</label><input id="rt" placeholder="e.g. I'm calling the ECE batchmates">
+    <div class="row" style="margin-top:14px"><button class="btn g">Request access</button></div></form></div>`;
 }
 function paint() {
   const S = D.summary, M = D.members, t = S.target || 1;
@@ -85,7 +91,7 @@ function paint() {
   <div class="card">
     <div class="prog"><span>Called <b>${S.called}</b> of <b>${S.target}</b> batchmates</span><span>Hi, ${esc(ME)} · <a href="#" id="out" style="color:#94A3B8">change</a></span></div>
     <div class="bar">${seg(S.coming, COL.coming)}${seg(S.maybe, COL.maybe)}${seg(S.notcoming, COL.notcoming)}${seg(S.noanswer, COL.noanswer)}</div>
-    <div class="kp"><div><b style="color:#4ADE80">${S.coming}</b><small>Coming</small></div><div><b style="color:#FBBF24">${S.maybe}</b><small>Maybe</small></div><div><b style="color:#F87171">${S.notcoming}</b><small>Not coming</small></div><div><b>${S.target - S.called}</b><small>To call</small></div></div>
+    <div class="kp"><div><b style="color:#4ADE80">${S.coming}</b><small>Coming${S.people > S.coming ? ` (${S.people} people)` : ''}</small></div><div><b style="color:#FBBF24">${S.maybe}</b><small>Maybe</small></div><div><b style="color:#F87171">${S.notcoming}</b><small>Not coming</small></div><div><b>${S.target - S.called}</b><small>To call</small></div></div>
   </div>
   <div class="card">
     <b>Add batchmates</b>
@@ -98,12 +104,17 @@ function paint() {
   <div id="list">${list.map(m => `<div class="m" data-id="${m.id}">
     <div class="mh"><b>${esc(m.name)}</b>${m.phone ? `<a class="ph" href="tel:${esc(m.phone)}">📞 ${esc(m.phone)}</a>` : `<button class="btn g s" data-phone="${m.id}">+ Number</button>`}<button class="x" data-del="${m.id}" aria-label="Remove ${esc(m.name)}">×</button></div>
     <div class="st">${['coming', 'maybe', 'notcoming', 'noanswer'].map(k => `<button class="${k} ${m.status === k ? 'on' : ''}" data-st="${k}">${ST[k]}</button>`).join('')}</div>
+    ${m.status === 'coming' ? `<div class="row" style="margin-top:8px;gap:8px;font-size:13px;color:#CBD5E1"><span>People coming (incl. family)</span><button class="btn g s" data-cnt="-1">−</button><b>${m.count || 1}</b><button class="btn g s" data-cnt="1">+</button></div>` : ''}
     <input class="note" data-note="${m.id}" placeholder="Note, e.g. coming with family of 4" value="${esc(m.note)}">
     <div class="meta"><span>${m.status === 'pending' ? 'Not called yet' : `${ST[m.status]} · updated by ${esc(m.by || '—')}`}</span><span>${m.status === 'pending' ? '' : new Date(m.updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>
   </div>`).join('') || `<div class="empty">${M.length ? 'No one matches.' : 'No batchmates added yet. Add them above.'}</div>`}</div>`;
 }
 async function load() { try { D = await api(''); paint(); } catch (e) { if (e.message !== 'locked') toast(e.message); } }
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'req') { e.preventDefault();
+    try { const r = await fetch('/api/calls/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('rn').value, phone: $('rp').value, note: $('rt').value }) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error);
+      $('reqBox').innerHTML = '<b>✓ Request sent</b><p class="hint">The Reunion WhatsApp group admins will share the access code with you on WhatsApp shortly.</p>'; } catch (err) { toast(err.message || 'Could not send'); } return; }
   if (e.target.id !== 'lock') return; e.preventDefault();
   CODE = $('code').value.trim(); ME = $('me').value.trim();
   try { localStorage.setItem('callCode', CODE); localStorage.setItem('callBy', ME); } catch (err) {}
@@ -116,6 +127,9 @@ document.addEventListener('click', async e => {
   if (t.id === 'add') { const names = $('names').value.split('\n').map(x => x.trim()).filter(Boolean); if (!names.length) return;
     try { D = { ...D, ...(await api('/members', { method: 'POST', body: { names, by: ME } })) }; D = await api(''); paint(); toast(`Added to the list`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }
   const card = t.closest('[data-id]'); if (!card) return; const id = card.dataset.id;
+  const cn = t.closest('[data-cnt]');
+  if (cn) { const m = D.members.find(x => x.id === id), v = Math.max(1, Math.min(20, (m.count || 1) + +cn.dataset.cnt));
+    try { const r = await api('/' + id, { method: 'POST', body: { count: v, by: ME } }); Object.assign(m, r.member); D.summary = r.summary; paint(); } catch (err) {} return; }
   const st = t.closest('[data-st]');
   if (st) { const m = D.members.find(x => x.id === id), next = m.status === st.dataset.st ? 'pending' : st.dataset.st;
     try { const r = await api('/' + id, { method: 'POST', body: { status: next, by: ME } }); Object.assign(m, r.member); D.summary = r.summary; paint(); toast(next === 'pending' ? 'Reset' : `${m.name}: ${ST[next]}`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }

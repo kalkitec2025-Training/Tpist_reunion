@@ -681,7 +681,16 @@ function callAuth(req, res) {
   return false;
 }
 const callSummary = () => { const C = callDb(), M = C.members, n = st => M.filter(m => m.status === st).length;
-  return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer') }; };
+  return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer'),
+    people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0) }; };
+app.post('/api/calls/request', (req, res) => {
+  const name = str(req.body.name, 50), phone = str(req.body.phone, 20);
+  if (!name || !phone) return res.status(400).json({ error: 'Please enter your name and phone number' });
+  const R = (db.callRequests ||= []);
+  if (R.length > 300) return res.status(429).json({ error: 'Too many requests, please message the group admins' });
+  R.push({ id: newId(), name, phone, note: str(req.body.note, 200), t: Date.now(), done: false }); saveDb();
+  res.json({ ok: true });
+});
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
 app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(callSummary()); });
 app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); res.json({ summary: callSummary(), members: callDb().members }); });
@@ -1259,6 +1268,7 @@ A.get('/state', (req, res) => {
     activity: activityReport(),
     album: (db.album || []).slice().reverse().map(p => ({ id: p.id, by: p.byName, t: p.t, size: p.size || 0, album: p.album || '', status: photoStatus(p) })),
     monthPoll: monthPoll(null),
+    callRequests: (db.callRequests || []).slice().reverse(),
     accountList: Object.values(db.users).map(u => {
       const r = Object.values(db.rsvps).find(x => x.voterId === 'u:' + u.id);
       return { id: u.id, hidden: !!u.hidden, approval: u.approval || 'approved', blockedUntil: u.blockedUntil && u.blockedUntil > Date.now() ? u.blockedUntil : null, name: u.name || '', email: u.email || '', picture: u.picture || '', createdAt: u.createdAt, lastSeen: u.lastSeen || u.createdAt, registered: !!r, rsvpName: r ? r.name : '', chat: !!(db.chat.users[u.id] && db.chat.users[u.id].consentAt) };
@@ -1454,6 +1464,11 @@ A.get('/album/:id/:kind(t|f)', async (req, res) => {
   const b = await photoGet(req.params.id, req.params.kind);
   if (!b) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=3600').type('jpeg').send(b);
+});
+A.post('/callreq/:id', (req, res) => {
+  const r = (db.callRequests || []).find(x => x.id === req.params.id); if (!r) return res.status(404).json({ error: 'Not found' });
+  if (req.body.remove) db.callRequests = db.callRequests.filter(x => x !== r); else r.done = !!req.body.done;
+  saveDb(); res.json({ ok: true });
 });
 A.post('/album/:id/status', (req, res) => {
   const p = (db.album || []).find(x => x.id === req.params.id);

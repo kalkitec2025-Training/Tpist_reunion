@@ -464,10 +464,12 @@ function settings() {
     <label class="check mt"><input type="checkbox" name="wa_show" ${(s.whatsapp || {}).show !== false ? 'checked' : ''}> Show the WhatsApp Group section on Home</label>
     <h2 class="mt" style="margin-top:22px">Access</h2>
     <label class="check"><input type="checkbox" name="requireApproval" ${s.requireApproval !== false ? 'checked' : ''}> New Google sign-ins need my approval before they can use the app</label>
-    <h2 class="mt" style="margin-top:22px">Pause the app</h2>
     <h2 class="mt" style="margin-top:22px">Calling list access code</h2>
     <p class="hint">Coordinators open <b>/calls</b> with this code. Share it in the Reunion WhatsApp group (admins only). At least 4 characters.</p>
     <input name="callCode" value="${esc(s.callCode || 'TPIST25')}" style="max-width:240px;margin-bottom:10px">
+    ${(S.callRequests || []).length ? `<div style="margin:6px 0 14px"><b>Access requests (${S.callRequests.filter(r => !r.done).length} new)</b>
+      ${S.callRequests.map(r => `<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid #EEF0F4;${r.done ? 'opacity:.55' : ''}"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b> · <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> · <a href="https://wa.me/${esc(r.phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'))}" target="_blank" rel="noopener">WhatsApp</a><div class="sub">${when(r.t)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><button type="button" class="btn s" data-creq="${r.id}" data-done="${r.done ? 0 : 1}">${r.done ? 'Undo' : 'Code shared ✓'}</button><button type="button" class="btn s r" data-creqdel="${r.id}">✕</button></div>`).join('')}</div>` : '<p class="hint">No access requests yet.</p>'}
+    <h2 class="mt" style="margin-top:22px">Pause the app</h2>
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="frozen" ${s.frozen ? 'checked' : ''}> App paused: everyone sees the Core Committee's "back in January 2027" note, and nothing can be changed. Untick to bring the app back.</label>
     <h2 class="mt" style="margin-top:22px">Album</h2>
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="albumApproval" ${s.albumApproval !== false ? 'checked' : ''}> New album photos need approval (Admin or Core Committee) before others can see them</label>
@@ -526,6 +528,8 @@ document.addEventListener('click', run(async e => {
   const ap = t.closest('[data-appr]'); if (ap) { const [id, action] = ap.dataset.appr.split('|'); await api(`/accounts/${id}/approval`, { method:'POST', json:{ action } }); toast(action === 'approved' ? 'Approved — they can now use the app' : 'Declined'); return load(); }
   const pk = t.closest('[data-phok],[data-phno]'); if (pk) { const ok = !!pk.dataset.phok; await api(`/album/${pk.dataset.phok || pk.dataset.phno}/status`, { method:'POST', json:{ status: ok ? 'approved' : 'rejected' } }); toast(ok ? 'Photo approved' : 'Photo rejected'); return load(); }
   if (t.closest('[data-phall]')) { const P = (S.album || []).filter(p => p.status === 'pending'); if (!confirm(`Approve all ${P.length} photos?`)) return; for (const p of P) await api(`/album/${p.id}/status`, { method:'POST', json:{ status:'approved' } }); toast('All approved'); return load(); }
+  const cq = t.closest('[data-creq]'); if (cq) { await api(`/callreq/${cq.dataset.creq}`, { method:'POST', json:{ done: cq.dataset.done === '1' } }); return load(); }
+  const cqd = t.closest('[data-creqdel]'); if (cqd) { await api(`/callreq/${cqd.dataset.creqdel}`, { method:'POST', json:{ remove: true } }); return load(); }
   const dp = t.closest('[data-delphoto]'); if (dp) { if (!confirm('Remove this photo from the album?')) return; await api(`/album/${dp.dataset.delphoto}`, { method:'DELETE' }); toast('Photo removed'); return load(); }
   const dc = t.closest('[data-delc]'); if (dc) { if (!confirm('Remove this candidate and their votes?')) return; await api(`/elections/${selE}/candidates/${dc.dataset.delc}`, { method:'DELETE' }); return load(); }
   const dr = t.closest('[data-delr]'); if (dr) { if (!confirm('Delete this registration?')) return; await api(`/rsvps/${dr.dataset.delr}`, { method:'DELETE' }); return load(); }
