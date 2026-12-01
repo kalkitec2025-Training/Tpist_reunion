@@ -665,7 +665,8 @@ function pollVid(req, res) {
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) { id = crypto.randomUUID(); res.cookie('pvid', id, { maxAge: 2 * 365 * 24 * HOUR, httpOnly: true, sameSite: 'lax' }); }
   return id;
 }
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'poll.html')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'news.html')));
+app.get('/poll', (req, res) => res.sendFile(path.join(__dirname, 'public', 'poll.html')));
 app.get('/index.html', (req, res) => res.redirect('/'));
 app.get('/api/repoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(repollView(pollVid(req, res))); });
 app.post('/api/repoll/share', (req, res) => {
