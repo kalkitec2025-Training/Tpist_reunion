@@ -666,7 +666,7 @@ function pollVid(req, res) {
   return id;
 }
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'news.html')));
-app.get('/poll', (req, res) => res.sendFile(path.join(__dirname, 'public', 'poll.html')));
+app.get(['/poll', '/poll.html'], (req, res) => res.redirect('/'));
 app.get('/index.html', (req, res) => res.redirect('/'));
 // ---- calling list: coordinators phone batchmates and record who is coming. Protected by an access code
 // that the Reunion WhatsApp group admins share (set in Admin → Settings; default below).
