@@ -465,6 +465,9 @@ function settings() {
     <h2 class="mt" style="margin-top:22px">Access</h2>
     <label class="check"><input type="checkbox" name="requireApproval" ${s.requireApproval !== false ? 'checked' : ''}> New Google sign-ins need my approval before they can use the app</label>
     <h2 class="mt" style="margin-top:22px">Pause the app</h2>
+    <h2 class="mt" style="margin-top:22px">Calling list access code</h2>
+    <p class="hint">Coordinators open <b>/calls</b> with this code. Share it in the Reunion WhatsApp group (admins only). At least 4 characters.</p>
+    <input name="callCode" value="${esc(s.callCode || 'TPIST25')}" style="max-width:240px;margin-bottom:10px">
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="frozen" ${s.frozen ? 'checked' : ''}> App paused: everyone sees the Core Committee's "back in January 2027" note, and nothing can be changed. Untick to bring the app back.</label>
     <h2 class="mt" style="margin-top:22px">Album</h2>
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="albumApproval" ${s.albumApproval !== false ? 'checked' : ''}> New album photos need approval (Admin or Core Committee) before others can see them</label>

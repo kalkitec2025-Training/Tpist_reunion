@@ -30,6 +30,12 @@
   .who img { width:40px; height:40px; border-radius:10px; object-fit:cover; border:2px solid rgba(255,255,255,.7); }
   .sign { padding:16px 20px 20px; color:#CBD5E1; font-size:14.5px; line-height:1.6; }
   .sign b { display:block; color:#fff; margin-top:10px; } .sign small { color:#A7B1C2; }
+  .call { margin-top:14px; padding:18px 20px; border-radius:20px; background:rgba(15,23,42,.72); backdrop-filter:blur(18px); border:1px solid rgba(45,212,191,.45); }
+  .call h2 { margin:6px 0 0; font-size:21px; } .call > p { margin:8px 0 0; color:#CBD5E1; font-size:14.5px; line-height:1.6; }
+  .cprog { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:14px; }
+  .cprog div { background:rgba(255,255,255,.06); border-radius:12px; padding:10px 6px; text-align:center; } .cprog b { display:block; font-size:22px; } .cprog small { color:#A7B1C2; font-size:12px; }
+  .cbtn { display:block; margin-top:14px; text-align:center; background:#2DD4BF; color:#06201D; font-weight:800; text-decoration:none; border-radius:14px; padding:13px; }
+  .lockn { margin:10px 0 0; text-align:center; color:#A7B1C2; font-size:12.5px; }
   .more { display:block; margin-top:16px; text-align:center; color:#5EEAD4; font-size:13.5px; font-weight:600; text-decoration:none; }
 </style>
 </head>
@@ -53,7 +59,18 @@
     </div>
     <div class="sign">We will share the exact dates and the programme as soon as they are confirmed.<b>— Core Committee</b><small>TPIST Silver Jubilee Reunion</small></div>
   </article>
+  <section class="call">
+    <div class="k">Action for coordinators</div>
+    <h2>Start calling your batchmates</h2>
+    <p>Please call your batchmates and get their confirmation for March 2027. Mark each call in the calling list so we all know who is coming.</p>
+    <div class="cprog"><div><b id="cTarget">68</b><small>batchmates</small></div><div><b id="cCalled">0</b><small>called</small></div><div><b id="cComing" style="color:#4ADE80">0</b><small>coming</small></div></div>
+    <a class="cbtn" href="/calls">Open the calling list ›</a>
+    <p class="lockn">🔒 Access code from the Reunion WhatsApp group admins</p>
+  </section>
   <a class="more" href="/poll">See the re-poll result ›</a>
 </div>
+<script>
+fetch('/api/calls/summary', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('cTarget').textContent = s.target; document.getElementById('cCalled').textContent = s.called; document.getElementById('cComing').textContent = s.coming; }).catch(() => {});
+</script>
 </body>
 </html>

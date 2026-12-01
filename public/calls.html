@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calling list · TPIST Silver Jubilee Reunion</title>
+<meta name="theme-color" content="#0B1220">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter, system-ui, sans-serif; color:#F3F4F6; background:#0B1220; min-height:100vh; }
+  body:before { content:''; position:fixed; inset:-40px; z-index:-1; background:url(/vizag.jpg) center/cover no-repeat; filter:blur(26px) saturate(1.2) brightness(.4); }
+  .wrap { max-width:560px; margin:0 auto; padding:18px 16px 60px; }
+  .top { display:flex; align-items:center; gap:12px; }
+  .mark { width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); display:grid; place-items:center; font-weight:800; }
+  .top b { display:block; font-size:16px; } .top small { color:#A7B1C2; font-size:12.5px; }
+  .top a { margin-left:auto; color:#5EEAD4; font-size:13px; text-decoration:none; }
+  .card { margin-top:14px; padding:16px; border-radius:18px; background:rgba(15,23,42,.72); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,.12); }
+  h1 { margin:0; font-size:22px; } .hint { color:#A7B1C2; font-size:13.5px; line-height:1.5; margin:6px 0 0; }
+  input, textarea, select { width:100%; font:inherit; font-size:15px; color:#F3F4F6; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:12px; padding:11px 12px; }
+  textarea { min-height:110px; resize:vertical; } select option { color:#111827; }
+  label { display:block; font-size:12.5px; font-weight:700; color:#A7B1C2; margin:12px 0 6px; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:inherit; font-weight:800; font-size:14px; cursor:pointer; background:#2DD4BF; color:#06201D; }
+  .btn.g { background:rgba(255,255,255,.1); color:#F3F4F6; } .btn.s { padding:7px 11px; font-size:12.5px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .prog { display:flex; justify-content:space-between; font-size:13.5px; color:#CBD5E1; } .prog b { color:#fff; }
+  .bar { display:flex; height:12px; border-radius:99px; overflow:hidden; background:rgba(255,255,255,.1); margin-top:8px; gap:2px; }
+  .bar span { height:100%; }
+  .kp { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-top:12px; }
+  .kp div { background:rgba(255,255,255,.06); border-radius:12px; padding:9px 6px; text-align:center; } .kp b { display:block; font-size:20px; } .kp small { font-size:11.5px; color:#A7B1C2; }
+  .flt { display:flex; gap:6px; overflow-x:auto; margin-top:14px; padding-bottom:2px; }
+  .flt button { flex-shrink:0; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:#E5E7EB; border-radius:99px; padding:7px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .flt button.on { background:rgba(45,212,191,.2); border-color:#2DD4BF; color:#5EEAD4; }
+  .m { margin-top:10px; padding:12px 14px; border-radius:16px; background:rgba(15,23,42,.72); border:1px solid rgba(255,255,255,.12); }
+  .mh { display:flex; align-items:center; gap:10px; } .mh b { font-size:16px; flex:1; min-width:0; }
+  .ph { color:#5EEAD4; text-decoration:none; font-size:13.5px; font-weight:700; white-space:nowrap; }
+  .st { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .st button { border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); color:#CBD5E1; border-radius:10px; padding:7px 10px; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .st button.on.coming { background:#16A34A; border-color:#16A34A; color:#fff; } .st button.on.maybe { background:#D97706; border-color:#D97706; color:#fff; }
+  .st button.on.notcoming { background:#DC2626; border-color:#DC2626; color:#fff; } .st button.on.noanswer { background:#475569; border-color:#475569; color:#fff; }
+  .meta { margin-top:8px; font-size:12px; color:#94A3B8; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .note { margin-top:8px; font-size:13px; padding:8px 10px; }
+  .x { border:0; background:none; color:#94A3B8; font-size:18px; cursor:pointer; padding:0 2px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#2DD4BF; color:#06201D; font-weight:700; padding:10px 16px; border-radius:12px; opacity:0; transition:opacity .25s; pointer-events:none; } .toast.on { opacity:1; }
+  .empty { text-align:center; color:#A7B1C2; padding:16px 0; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="mark">25</div><div><b>Calling list</b><small>TPIST Silver Jubilee Reunion · March 2027</small></div><a href="/">Notice ›</a></div>
+  <div id="app"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ST = { pending: 'Not called', noanswer: 'No answer', coming: 'Coming', maybe: 'Maybe', notcoming: 'Not coming' };
+const COL = { coming: '#22C55E', maybe: '#F59E0B', notcoming: '#EF4444', noanswer: '#64748B' };
+let CODE = '', ME = '', D = null, F = 'all', Q = '';
+try { CODE = localStorage.getItem('callCode') || ''; ME = localStorage.getItem('callBy') || ''; } catch (e) {}
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
+async function api(path, opt = {}) {
+  const r = await fetch('/api/calls' + path, { method: opt.method || 'GET', headers: { 'content-type': 'application/json', 'x-call-code': CODE }, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { CODE = ''; try { localStorage.removeItem('callCode'); } catch (e) {} showLock(d.error); throw new Error('locked'); }
+  if (!r.ok) throw new Error(d.error || 'Something went wrong');
+  return d;
+}
+function showLock(err) {
+  $('app').innerHTML = `<div class="card"><h1>🔒 Coordinators only</h1>
+    <p class="hint">This list is for the reunion coordinators who are calling batchmates. Ask the <b>Reunion WhatsApp group admins</b> for the access code.</p>
+    <form id="lock"><label for="code">Access code</label><input id="code" autocomplete="off" autocapitalize="characters" required>
+    <label for="me">Your name</label><input id="me" value="${esc(ME)}" placeholder="So others see who called" required>
+    <div class="row" style="margin-top:14px"><button class="btn">Open the list</button></div>
+    ${err ? `<p class="hint" style="color:#FCA5A5">${esc(err)}</p>` : ''}</form></div>`;
+}
+function paint() {
+  const S = D.summary, M = D.members, t = S.target || 1;
+  const list = M.filter(m => (F === 'all' || m.status === F) && (!Q || (m.name + ' ' + (m.phone || '')).toLowerCase().includes(Q)));
+  const seg = (n, c) => n ? `<span style="width:${n / t * 100}%;background:${c}"></span>` : '';
+  const pill = (k, l, n) => `<button class="${F === k ? 'on' : ''}" data-f="${k}">${l} ${n}</button>`;
+  $('app').innerHTML = `
+  <div class="card">
+    <div class="prog"><span>Called <b>${S.called}</b> of <b>${S.target}</b> batchmates</span><span>Hi, ${esc(ME)} · <a href="#" id="out" style="color:#94A3B8">change</a></span></div>
+    <div class="bar">${seg(S.coming, COL.coming)}${seg(S.maybe, COL.maybe)}${seg(S.notcoming, COL.notcoming)}${seg(S.noanswer, COL.noanswer)}</div>
+    <div class="kp"><div><b style="color:#4ADE80">${S.coming}</b><small>Coming</small></div><div><b style="color:#FBBF24">${S.maybe}</b><small>Maybe</small></div><div><b style="color:#F87171">${S.notcoming}</b><small>Not coming</small></div><div><b>${S.target - S.called}</b><small>To call</small></div></div>
+  </div>
+  <div class="card">
+    <b>Add batchmates</b>
+    <p class="hint">One per line. You can add a phone number after the name, e.g. <i>Ravi Kumar 98765 43210</i>. ${S.listed < S.target ? `${S.target - S.listed} more to add to reach ${S.target}.` : ''}</p>
+    <textarea id="names" placeholder="Ravi Kumar 9876543210&#10;Lakshmi P"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="add">Add to list</button></div>
+  </div>
+  <div class="flt">${pill('all', 'All', M.length)}${pill('pending', 'Not called', M.filter(m => m.status === 'pending').length)}${pill('coming', 'Coming', S.coming)}${pill('maybe', 'Maybe', S.maybe)}${pill('notcoming', 'Not coming', S.notcoming)}${pill('noanswer', 'No answer', S.noanswer)}</div>
+  <input id="q" placeholder="Search name or number" value="${esc(Q)}" style="margin-top:10px">
+  <div id="list">${list.map(m => `<div class="m" data-id="${m.id}">
+    <div class="mh"><b>${esc(m.name)}</b>${m.phone ? `<a class="ph" href="tel:${esc(m.phone)}">📞 ${esc(m.phone)}</a>` : `<button class="btn g s" data-phone="${m.id}">+ Number</button>`}<button class="x" data-del="${m.id}" aria-label="Remove ${esc(m.name)}">×</button></div>
+    <div class="st">${['coming', 'maybe', 'notcoming', 'noanswer'].map(k => `<button class="${k} ${m.status === k ? 'on' : ''}" data-st="${k}">${ST[k]}</button>`).join('')}</div>
+    <input class="note" data-note="${m.id}" placeholder="Note, e.g. coming with family of 4" value="${esc(m.note)}">
+    <div class="meta"><span>${m.status === 'pending' ? 'Not called yet' : `${ST[m.status]} · updated by ${esc(m.by || '—')}`}</span><span>${m.status === 'pending' ? '' : new Date(m.updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>
+  </div>`).join('') || `<div class="empty">${M.length ? 'No one matches.' : 'No batchmates added yet. Add them above.'}</div>`}</div>`;
+}
+async function load() { try { D = await api(''); paint(); } catch (e) { if (e.message !== 'locked') toast(e.message); } }
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'lock') return; e.preventDefault();
+  CODE = $('code').value.trim(); ME = $('me').value.trim();
+  try { localStorage.setItem('callCode', CODE); localStorage.setItem('callBy', ME); } catch (err) {}
+  load();
+});
+document.addEventListener('click', async e => {
+  const t = e.target;
+  if (t.id === 'out') { e.preventDefault(); showLock(); return; }
+  const f = t.closest('[data-f]'); if (f) { F = f.dataset.f; paint(); return; }
+  if (t.id === 'add') { const names = $('names').value.split('\n').map(x => x.trim()).filter(Boolean); if (!names.length) return;
+    try { D = { ...D, ...(await api('/members', { method: 'POST', body: { names, by: ME } })) }; D = await api(''); paint(); toast(`Added to the list`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }
+  const card = t.closest('[data-id]'); if (!card) return; const id = card.dataset.id;
+  const st = t.closest('[data-st]');
+  if (st) { const m = D.members.find(x => x.id === id), next = m.status === st.dataset.st ? 'pending' : st.dataset.st;
+    try { const r = await api('/' + id, { method: 'POST', body: { status: next, by: ME } }); Object.assign(m, r.member); D.summary = r.summary; paint(); toast(next === 'pending' ? 'Reset' : `${m.name}: ${ST[next]}`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }
+  if (t.closest('[data-phone]')) { const p = prompt('Phone number'); if (!p) return; try { const r = await api('/' + id, { method: 'POST', body: { phone: p, by: ME } }); Object.assign(D.members.find(x => x.id === id), r.member); paint(); } catch (err) {} return; }
+  if (t.closest('[data-del]')) { const m = D.members.find(x => x.id === id); if (!confirm(`Remove ${m.name} from the list?`)) return; try { D = { ...D, ...(await api('/' + id, { method: 'DELETE' })) }; paint(); } catch (err) {} return; }
+});
+document.addEventListener('change', async e => {
+  const n = e.target.dataset && e.target.dataset.note; if (!n) return;
+  try { const r = await api('/' + n, { method: 'POST', body: { note: e.target.value, by: ME } }); Object.assign(D.members.find(x => x.id === n), r.member); toast('Note saved'); } catch (err) {}
+});
+document.addEventListener('input', e => { if (e.target.id === 'q') { Q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; paint(); const q = $('q'); q.focus(); q.setSelectionRange(pos, pos); } });
+if (CODE && ME) load(); else showLock();
+setInterval(() => { if (CODE && D && document.activeElement && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) load(); }, 30000);
+</script>
+</body>
+</html>

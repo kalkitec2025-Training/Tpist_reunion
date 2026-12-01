@@ -668,6 +668,51 @@ function pollVid(req, res) {
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'news.html')));
 app.get('/poll', (req, res) => res.sendFile(path.join(__dirname, 'public', 'poll.html')));
 app.get('/index.html', (req, res) => res.redirect('/'));
+// ---- calling list: coordinators phone batchmates and record who is coming. Protected by an access code
+// that the Reunion WhatsApp group admins share (set in Admin → Settings; default below).
+const CALL_STATUS = ['pending', 'noanswer', 'coming', 'maybe', 'notcoming'];
+const callDb = () => (db.calls ||= { target: 68, members: [] });
+const callCode = () => String(db.settings.callCode || 'TPIST25');
+let callFails = 0;
+function callAuth(req, res) {
+  const c = String(req.get('x-call-code') || '').trim();
+  if (c && (c.toUpperCase() === callCode().toUpperCase() || c === ADMIN_PASSWORD)) { callFails = 0; return true; }
+  callFails++; setTimeout(() => res.status(401).json({ error: 'Wrong access code. Ask the Reunion WhatsApp group admins for it.' }), Math.min(3000, 300 * callFails));
+  return false;
+}
+const callSummary = () => { const C = callDb(), M = C.members, n = st => M.filter(m => m.status === st).length;
+  return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer') }; };
+app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
+app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(callSummary()); });
+app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); res.json({ summary: callSummary(), members: callDb().members }); });
+app.post('/api/calls/members', (req, res) => {
+  if (!callAuth(req, res)) return;
+  const C = callDb(), by = str(req.body.by, 40);
+  const names = (Array.isArray(req.body.names) ? req.body.names : [req.body.name]).map(x => str(x, 60)).filter(Boolean).slice(0, 300);
+  const have = new Set(C.members.map(m => m.name.toLowerCase()));
+  let added = 0;
+  for (const raw of names) {
+    const ph = (raw.match(/(\+?\d[\d\s-]{8,}\d)/) || [])[1] || '';
+    const name = raw.replace(ph, '').replace(/[,;:\-–]+\s*$/, '').trim() || raw;
+    if (have.has(name.toLowerCase())) continue; have.add(name.toLowerCase());
+    C.members.push({ id: newId(), name, phone: str(req.body.phone, 20) || ph.replace(/[\s-]/g, ''), status: 'pending', note: '', by, updatedAt: Date.now() }); added++;
+  }
+  saveDb(); res.json({ added, summary: callSummary(), members: C.members });
+});
+app.post('/api/calls/:id', (req, res) => {
+  if (!callAuth(req, res)) return;
+  const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
+  if (CALL_STATUS.includes(req.body.status)) m.status = req.body.status;
+  if (typeof req.body.note === 'string') m.note = str(req.body.note, 200);
+  if (typeof req.body.phone === 'string') m.phone = str(req.body.phone, 20);
+  if (typeof req.body.count === 'number') m.count = Math.max(1, Math.min(20, Math.round(req.body.count)));
+  m.by = str(req.body.by, 40) || m.by; m.updatedAt = Date.now(); saveDb();
+  res.json({ summary: callSummary(), member: m });
+});
+app.delete('/api/calls/:id', (req, res) => {
+  if (!callAuth(req, res)) return;
+  const C = callDb(); C.members = C.members.filter(x => x.id !== req.params.id); saveDb(); res.json({ summary: callSummary(), members: C.members });
+});
 app.get('/api/repoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(repollView(pollVid(req, res))); });
 app.post('/api/repoll/share', (req, res) => {
   const rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
@@ -1242,6 +1287,7 @@ A.put('/settings', (req, res) => {
   if (typeof b.requireApproval === 'boolean') s.requireApproval = b.requireApproval;
   if (typeof b.albumApproval === 'boolean') s.albumApproval = b.albumApproval;
   if (typeof b.frozen === 'boolean') s.frozen = b.frozen;
+  if (typeof b.callCode === 'string' && b.callCode.trim().length >= 4) s.callCode = b.callCode.trim().slice(0, 30);
   if (b.monthCloseIn !== undefined && b.monthCloseIn !== 'keep') { const t = closeInToTime(b.monthCloseIn); if (t !== undefined) s.monthClosesAt = t; }
   if (typeof b.albumLink === 'string') s.albumLink = /^https:\/\//.test(b.albumLink.trim()) ? str(b.albumLink.trim(), 500) : '';
   if (b.whatsapp && typeof b.whatsapp === 'object') {
