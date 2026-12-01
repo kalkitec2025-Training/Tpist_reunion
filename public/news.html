@@ -30,6 +30,14 @@
   .who img { width:40px; height:40px; border-radius:10px; object-fit:cover; border:2px solid rgba(255,255,255,.7); }
   .sign { padding:16px 20px 20px; color:#CBD5E1; font-size:14.5px; line-height:1.6; }
   .sign b { display:block; color:#fff; margin-top:10px; } .sign small { color:#A7B1C2; }
+  .facts { margin-top:14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .f { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:10px; min-width:0; }
+  .f > div { min-width:0; } .f small { display:block; color:#A7B1C2; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; font-weight:700; }
+  .f b { display:block; font-size:14.5px; line-height:1.25; margin-top:1px; } .f em { display:block; font-style:normal; color:#A7B1C2; font-size:11.5px; margin-top:1px; }
+  .fi { width:40px; height:40px; border-radius:10px; flex-shrink:0; display:grid; place-items:center; font-size:20px; background:rgba(45,212,191,.15); overflow:hidden; }
+  .fi.cal2 { background:#fff; display:flex; flex-direction:column; } .fi.cal2 i { font-style:normal; width:100%; text-align:center; background:#DC2626; color:#fff; font-size:9px; font-weight:800; padding:1px 0; } .fi.cal2 b { color:#111827; font-size:15px; line-height:26px; margin:0; }
+  .fi.av img, .fi.av span { width:100%; height:100%; object-fit:cover; display:grid; place-items:center; color:#fff; font-weight:800; font-size:18px; }
+  .sig2 { margin-top:14px; text-align:right; color:#CBD5E1; font-size:13px; font-weight:600; }
   .call { margin-top:14px; padding:18px 20px; border-radius:20px; background:rgba(15,23,42,.72); backdrop-filter:blur(18px); border:1px solid rgba(45,212,191,.45); }
   .call h2 { margin:6px 0 0; font-size:21px; } .call > p { margin:8px 0 0; color:#CBD5E1; font-size:14.5px; line-height:1.6; }
   .cprog { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:14px; }
@@ -44,23 +52,19 @@
   <article class="notice">
     <div class="head"><div class="mark">25</div><div><b>TPIST Silver Jubilee Reunion</b><small>Official notice from the Core Committee</small></div></div>
     <div class="body">
-      <div class="k">Notice</div>
-      <h1>Reunion month, venue and organizing team</h1>
-      <div class="date">1 December 2026</div>
-      <p class="p">Dear batchmates, thank you for taking part in the polls. We are happy to share the following decisions.</p>
-      <div class="rows">
-        <div class="r"><span class="n">1</span><div><small>Reunion month</small><b>March 2027</b><span>Final. Exact dates will be announced soon.</span></div></div>
-        <div class="r"><span class="n">2</span><div><small>Venue</small><b>Radisson Blu Resort</b><span>Confirmed. Rushikonda Beach Road, Visakhapatnam.</span></div></div>
-        <div class="r"><span class="n">3</span><div><small>Program Coordinator</small><b>Naveen</b><span>Congratulations to Naveen on being elected to the Core Committee as our Program Coordinator.</span>
-          <div class="who"><img src="/fighters/naveen.jpg" alt="Naveen"></div></div></div>
-        <div class="r"><span class="n">4</span><div><small>Key Event Organizer</small><b>Radhika Hegde</b><span>Radhika Hegde and Naveen will together coordinate the entire reunion programme.</span></div></div>
-        <div class="r"><span class="n">5</span><div><small>Next step</small><b>Planning begins</b><span>Radhika Hegde will be in touch with Naveen shortly to start the planning.</span></div></div>
+      <div class="k">Notice · 1 December 2026</div>
+      <h1>Reunion is fixed</h1>
+      <div class="facts">
+        <div class="f"><span class="fi cal2"><i>MAR</i><b>'27</b></span><div><small>Reunion month</small><b>March 2027</b></div></div>
+        <div class="f"><span class="fi">📍</span><div><small>Venue</small><b>Radisson Blu Resort</b><em>Rushikonda, Visakhapatnam</em></div></div>
+        <div class="f"><span class="fi av"><span style="background:#EC4899">R</span></span><div><small>Event Management</small><b>Radhika Hegde</b></div></div>
+        <div class="f"><span class="fi av"><img src="/fighters/naveen.jpg" alt=""></span><div><small>Program Coordinator</small><b>Naveen</b><em>Core Committee</em></div></div>
       </div>
+      <div class="sig2">— Core Committee</div>
     </div>
-    <div class="sign">We will share the exact dates and the programme as soon as they are confirmed.<b>— Core Committee</b><small>TPIST Silver Jubilee Reunion</small></div>
   </article>
   <section class="call">
-    <div class="k">Action for coordinators</div>
+    <div class="k">Action for program coordinators</div>
     <h2>Start calling your batchmates</h2>
     <p>Please call your batchmates and get their confirmation for March 2027. Mark each call in the calling list so we all know who is coming.</p>
     <div class="cprog"><div><b id="cTarget">68</b><small>batchmates</small></div><div><b id="cCalled">0</b><small>called</small></div><div><b id="cComing" style="color:#4ADE80">0</b><small>coming</small></div></div>
