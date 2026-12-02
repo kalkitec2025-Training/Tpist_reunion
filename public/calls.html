@@ -48,6 +48,9 @@
   .mb { max-width:88%; background:#115E59; color:#F0FDFA; border-radius:12px 12px 4px 12px; padding:7px 10px; font-size:13px; line-height:1.45; }
   .mb.in { align-self:flex-start; background:rgba(255,255,255,.1); border-radius:12px 12px 12px 4px; } .mb.in b { display:block; font-size:11.5px; color:#5EEAD4; } .mb.in small { color:#94A3B8; text-align:left; }
   .mb small { display:block; text-align:right; color:#99F6E4; font-size:10.5px; margin-top:2px; }
+  .pin { border-color:rgba(236,72,153,.55); background:linear-gradient(180deg, rgba(236,72,153,.14), rgba(15,23,42,.72)); }
+  .pav { width:44px; height:44px; border-radius:12px; background:#EC4899; color:#fff; display:grid; place-items:center; font-weight:800; font-size:18px; flex-shrink:0; }
+  .role { display:block; color:#F9A8D4; font-size:12.5px; font-weight:700; margin-top:1px; }
   .empty { text-align:center; color:#A7B1C2; padding:16px 0; font-size:14px; }
 </style>
 </head>
@@ -76,7 +79,7 @@ async function api(path, opt = {}) {
   return d;
 }
 function showLock(err) {
-  $('app').innerHTML = `<div class="card"><h1>🔒 Coordinators only</h1>
+  $('app').innerHTML = `<div class="card"><h1>🔒 Program coordinator login</h1>
     <p class="hint">This list is for the reunion program coordinator. Sign in with the login the <b>Reunion WhatsApp group admins</b> gave you.</p>
     <form id="lock"><label for="me">Name</label><input id="me" value="${esc(ME)}" autocomplete="username" required>
     <label for="code">Password</label><input id="code" type="password" inputmode="numeric" autocomplete="current-password" required>
@@ -90,7 +93,7 @@ function showLock(err) {
     <div class="row" style="margin-top:14px"><button class="btn g">Request access</button></div></form></div>`;
 }
 function paint() {
-  const S = D.summary, M = D.members, t = S.target || 1;
+  const S = D.summary, M = D.members.filter(m => !m.pinned), PIN = D.members.filter(m => m.pinned), t = S.target || 1;
   const list = M.filter(m => (F === 'all' || m.status === F) && (!Q || (m.name + ' ' + (m.phone || '')).toLowerCase().includes(Q)));
   const seg = (n, c) => n ? `<span style="width:${n / t * 100}%;background:${c}"></span>` : '';
   const pill = (k, l, n) => `<button class="${F === k ? 'on' : ''}" data-f="${k}">${l} ${n}</button>`;
@@ -100,6 +103,11 @@ function paint() {
     <div class="bar">${seg(S.coming, COL.coming)}${seg(S.maybe, COL.maybe)}${seg(S.notcoming, COL.notcoming)}${seg(S.noanswer, COL.noanswer)}</div>
     <div class="kp"><div><b style="color:#4ADE80">${S.coming}</b><small>Coming${S.people > S.coming ? ` (${S.people} people)` : ''}</small></div><div><b style="color:#FBBF24">${S.maybe}</b><small>Maybe</small></div><div><b style="color:#F87171">${S.notcoming}</b><small>Not coming</small></div><div><b>${S.target - S.called}</b><small>To call</small></div></div>
   </div>
+  ${PIN.map(m => `<div class="card pin" data-id="${m.id}">
+    <div class="mh"><span class="pav">${esc(m.name[0])}</span><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small class="role">${esc(m.role || '')}</small></div></div>
+    ${(m.msgs || []).length ? `<div class="msgs">${m.msgs.slice(-4).map(x => `<div class="mb ${x.from === 'them' ? 'in' : ''}">${x.from === 'them' ? `<b>${esc(m.name)}</b>` : ''}<span>${esc(x.text)}</span><small>${new Date(x.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.from === 'them' ? '' : ' ✓✓'}</small></div>`).join('')}</div>` : '<p class="hint" style="margin-top:8px">Send Radhika an update on how the calls are going.</p>'}
+    <div class="row" style="margin-top:10px"><button class="btn s" data-msg="${m.id}">💬 Message ${esc(m.name.split(' ')[0])}</button></div>
+  </div>`).join('')}
   <div class="card">
     <b>Add batchmates</b>
     <p class="hint">One per line. You can add a phone number after the name, e.g. <i>Ravi Kumar 98765 43210</i>. ${S.listed < S.target ? `${S.target - S.listed} more to add to reach ${S.target}.` : ''}</p>
@@ -143,7 +151,7 @@ document.addEventListener('click', async e => {
   if (st) { const m = D.members.find(x => x.id === id), next = m.status === st.dataset.st ? 'pending' : st.dataset.st;
     try { const r = await api('/' + id, { method: 'POST', body: { status: next, by: ME } }); Object.assign(m, r.member); D.summary = r.summary; paint(); toast(next === 'pending' ? 'Reset' : `${m.name}: ${ST[next]}`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }
   if (t.closest('[data-msg]')) { const m = D.members.find(x => x.id === id);
-    const tx = prompt(`Message to ${m.name}`, `Hi ${m.name.split(' ')[0]}, this is ${ME} from the TPIST Silver Jubilee team. Our reunion is in March 2027 at Radisson Blu, Vizag. Are you coming? Please confirm 🙏`);
+    const tx = prompt(`Message to ${m.name}`, m.pinned ? `Hi Radhika, ${ME} here. I've started calling our batchmates. ${D.summary.called} called so far, ${D.summary.coming} confirmed coming. Will keep you posted!` : `Hi ${m.name.split(' ')[0]}, this is ${ME} from the TPIST Silver Jubilee team. Our reunion is in March 2027 at Radisson Blu, Vizag. Are you coming? Please confirm 🙏`);
     if (!tx || !tx.trim()) return;
     try { const r = await api('/' + id + '/message', { method: 'POST', body: { text: tx.trim() } }); Object.assign(m, r.member); paint(); toast(`Message sent to ${m.name}`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }
   if (t.closest('[data-phone]')) { const p = prompt('Phone number'); if (!p) return; try { const r = await api('/' + id, { method: 'POST', body: { phone: p, by: ME } }); Object.assign(D.members.find(x => x.id === id), r.member); paint(); } catch (err) {} return; }

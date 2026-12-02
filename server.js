@@ -674,6 +674,7 @@ const CALL_STATUS = ['pending', 'noanswer', 'coming', 'maybe', 'notcoming'];
 const CALL_NAMES = ['Srinivas Rao', 'Venkatesh P', 'Lakshmi Prasanna', 'Ramesh Babu', 'Suresh K', 'Madhavi Latha', 'Ravi Teja', 'Anil Kumar', 'Sravani M', 'Chandra Sekhar', 'Padmaja R', 'Kiran Kumar', 'Satish Varma', 'Swathi G', 'Prasad N', 'Hari Krishna', 'Sunitha D', 'Mohan Rao', 'Rajesh Ch', 'Vijaya Lakshmi', 'Murali Krishna', 'Sridevi P', 'Naresh B', 'Bhaskar Rao', 'Kavitha S', 'Phani Kumar', 'Sailaja V', 'Durga Prasad', 'Ramana Murthy', 'Jyothi K', 'Sekhar Reddy', 'Aruna Kumari', 'Gopi Krishna', 'Uma Devi', 'Prakash Rao', 'Rama Devi', 'Sudheer Kumar', 'Hymavathi B', 'Vamsi Krishna', 'Anuradha T', 'Kishore Babu', 'Lalitha M', 'Ravindra Reddy', 'Sarada Devi', 'Nagaraju P', 'Vani Sri', 'Krishna Mohan', 'Padmavathi K', 'Appa Rao', 'Santhi Priya', 'Venkata Ramana', 'Rajeswari S', 'Sai Kumar', 'Mallika D', 'Ashok Varma', 'Revathi N', 'Narasimha Rao', 'Geetha Rani', 'Siva Prasad', 'Usha Rani', 'Dileep Kumar', 'Bhavani P', 'Tirupathi Rao', 'Sujatha G', 'Raghu Ram', 'Karuna Sree', 'Eswar Rao', 'Manjula V'];
 const callDb = () => { const c = (db.calls ||= { target: 68, members: [] });
   if (!c.seeded) { const have = new Set(c.members.map(m => m.name.toLowerCase())); for (const name of CALL_NAMES) if (!have.has(name.toLowerCase())) c.members.push({ id: newId(), name, phone: '', status: 'pending', note: '', by: '', updatedAt: Date.now() }); c.seeded = 1; saveDb(); }
+  if (!c.radhika) { c.members.unshift({ id: newId(), name: 'Radhika Hegde', role: 'Event Coordinator', pinned: true, phone: '', status: 'pending', note: '', by: '', updatedAt: Date.now() }); c.radhika = 1; saveDb(); }
   return c; };
 // personal coordinator logins (created in Admin); Naveen gets one on first start
 const newPin = () => String(100000 + crypto.randomInt(900000));
@@ -686,7 +687,7 @@ function callAuth(req, res) {
   callFails++; setTimeout(() => res.status(401).json({ error: 'Wrong name or password. Ask the Reunion WhatsApp group admins for your login.' }), Math.min(3000, 300 * callFails));
   return false;
 }
-const callSummary = () => { const C = callDb(), M = C.members, n = st => M.filter(m => m.status === st).length;
+const callSummary = () => { const C = callDb(), M = C.members.filter(m => !m.pinned), n = st => M.filter(m => m.status === st).length;
   return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer'),
     people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0) }; };
 app.post('/api/calls/request', (req, res) => {
