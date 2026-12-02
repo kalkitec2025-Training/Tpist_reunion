@@ -80,17 +80,16 @@ async function api(path, opt = {}) {
 }
 function showLock(err) {
   $('app').innerHTML = `<div class="card"><h1>🔒 Program coordinator login</h1>
-    <p class="hint">This list is for the reunion program coordinator. Sign in with the login the <b>Reunion WhatsApp group admins</b> gave you.</p>
+    <p class="hint">This list is for the reunion program coordinator. Sign in with the login the <b>Core Committee</b> emailed you.</p>
     <form id="lock"><label for="me">Name</label><input id="me" value="${esc(ME)}" autocomplete="username" required>
     <label for="code">Password</label><input id="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
     <div class="row" style="margin-top:14px"><button class="btn">Sign in</button></div>
     ${err ? `<p class="hint" style="color:#FCA5A5">${esc(err)}</p>` : ''}</form></div>
     <div class="card" id="reqBox"><b>Don't have a login?</b>
-    <p class="hint">Request access and the Reunion WhatsApp group admins will send you a login.</p>
-    <form id="req"><label for="rn">Your name</label><input id="rn" value="${esc(ME)}" required>
-    <label for="rp">Phone number</label><input id="rp" type="tel" inputmode="tel" required placeholder="98765 43210">
-    <label for="rt">Message (optional)</label><input id="rt" placeholder="e.g. I'm calling the ECE batchmates">
-    <div class="row" style="margin-top:14px"><button class="btn g">Request access</button></div></form></div>`;
+    <p class="hint">Enter your name and email ID. The Core Committee will send your login to your email.</p>
+    <form id="req"><label for="rn">Your name</label><input id="rn" value="${esc(ME)}" autocomplete="name" required>
+    <label for="rp">Email ID</label><input id="rp" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="yourname@gmail.com">
+    <div class="row" style="margin-top:14px"><button class="btn g">Send my login</button></div></form></div>`;
 }
 function paint() {
   const S = D.summary, M = D.members.filter(m => !m.pinned), PIN = D.members.filter(m => m.pinned), t = S.target || 1;
@@ -129,9 +128,9 @@ function paint() {
 async function load() { try { D = await api(''); if (D.me && D.me !== 'Admin') { ME = D.me; try { localStorage.setItem('callBy', ME); } catch (e) {} } paint(); } catch (e) { if (e.message !== 'locked') toast(e.message); } }
 document.addEventListener('submit', async e => {
   if (e.target.id === 'req') { e.preventDefault();
-    try { const r = await fetch('/api/calls/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('rn').value, phone: $('rp').value, note: $('rt').value }) });
+    try { const r = await fetch('/api/calls/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('rn').value, email: $('rp').value }) });
       const d = await r.json(); if (!r.ok) throw new Error(d.error);
-      $('reqBox').innerHTML = '<b>✓ Request sent</b><p class="hint">The Reunion WhatsApp group admins will send you a login on WhatsApp shortly.</p>'; } catch (err) { toast(err.message || 'Could not send'); } return; }
+      $('reqBox').innerHTML = '<b>✓ Request received</b><p class="hint">Your login will be sent to <b>' + esc($('rp').value) + '</b> from corecommitte.tpist.reunion@gmail.com. Please check your inbox (and spam folder).</p>'; } catch (err) { toast(err.message || 'Could not send'); } return; }
   if (e.target.id !== 'lock') return; e.preventDefault();
   CODE = $('code').value.trim(); ME = $('me').value.trim();
   try { localStorage.setItem('callCode', CODE); localStorage.setItem('callBy', ME); } catch (err) {}

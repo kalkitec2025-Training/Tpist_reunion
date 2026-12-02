@@ -694,11 +694,11 @@ const callSummary = () => { const C = callDb(), M = C.members.filter(m => !m.pin
   return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer'),
     people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0) }; };
 app.post('/api/calls/request', (req, res) => {
-  const name = str(req.body.name, 50), phone = str(req.body.phone, 20);
-  if (!name || !phone) return res.status(400).json({ error: 'Please enter your name and phone number' });
+  const name = str(req.body.name, 50), email = str(req.body.email, 100).toLowerCase();
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter your name and a valid email ID' });
   const R = (db.callRequests ||= []);
   if (R.length > 300) return res.status(429).json({ error: 'Too many requests, please message the group admins' });
-  R.push({ id: newId(), name, phone, note: str(req.body.note, 200), t: Date.now(), done: false }); saveDb();
+  R.push({ id: newId(), name, email, t: Date.now(), done: false }); saveDb();
   res.json({ ok: true });
 });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
@@ -1497,6 +1497,13 @@ A.post('/calls/:id/reply', (req, res) => {
   (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
 A.post('/calls/:id/seen', (req, res) => { const m = callDb().members.find(x => x.id === req.params.id); if (m) { m.unreadAdmin = 0; saveDb(); } res.json({ ok: true }); });
+// create (or reuse) a login for an access request and remember the email it goes to
+A.post('/callreq/:id/approve', (req, res) => {
+  const r = (db.callRequests || []).find(x => x.id === req.params.id); if (!r) return res.status(404).json({ error: 'Not found' });
+  const U = callUsers(); let u = U.find(x => x.name.toLowerCase() === r.name.toLowerCase());
+  if (!u) { u = { id: newId(), name: r.name, pass: newPin(), createdAt: Date.now() }; U.push(u); }
+  if (r.email) u.email = r.email; r.done = true; saveDb(); res.json({ ok: true, user: u });
+});
 A.post('/callreq/:id', (req, res) => {
   const r = (db.callRequests || []).find(x => x.id === req.params.id); if (!r) return res.status(404).json({ error: 'Not found' });
   if (req.body.remove) db.callRequests = db.callRequests.filter(x => x !== r); else r.done = !!req.body.done;
