@@ -47,7 +47,7 @@
   .rnote { margin-top:14px; padding:14px 16px; border-radius:16px; background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.4); }
   .rnote .who { display:flex; gap:10px; align-items:center; font-size:13px; color:#F9A8D4; } .rnote .who span { width:30px; height:30px; border-radius:50%; background:#EC4899; color:#fff; display:grid; place-items:center; font-weight:800; }
   .rnote p { margin:10px 0 0; font-size:14.5px; line-height:1.6; color:#F1F5F9; } .rnote .rb { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-  .rnote button { white-space:nowrap; flex:1 1 auto; font:inherit; font-size:14px; font-weight:700; padding:9px 14px; border-radius:12px; border:0; cursor:pointer; background:#2DD4BF; color:#0F172A; } .rnote button.n { background:rgba(255,255,255,.12); color:#F1F5F9; }
+  .rnote button { flex:1; min-width:0; font:inherit; font-size:14px; font-weight:700; padding:9px 14px; border-radius:12px; border:0; cursor:pointer; background:#2DD4BF; color:#0F172A; } .rnote button.n { background:rgba(255,255,255,.12); color:#F1F5F9; }
   .call h2 { margin:6px 0 0; font-size:21px; } .call > p { margin:8px 0 0; color:#CBD5E1; font-size:14.5px; line-height:1.6; }
   .cprog { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:14px; }
   .cprog div { background:rgba(255,255,255,.06); border-radius:12px; padding:10px 6px; text-align:center; } .cprog b { display:block; font-size:22px; } .cprog small { color:#A7B1C2; font-size:12px; }
@@ -82,7 +82,7 @@
     <div class="rnote" id="rnote">
       <div class="who"><span>R</span><div><b style="color:#fff">Radhika Hegde</b><br>Event Coordinator · message for Naveen</div></div>
       <p>Dear Naveen, I hope you're doing well. I noticed you haven't requested access to the calling list yet, so I wanted to check in with you. There's no pressure at all. Would you like to coordinate the calls with our batchmates? If your schedule is busy right now, that's completely fine too. Just let me know either way so we can plan. Thank you!</p>
-      <div class="rb" id="rbtns"><button type="button" data-ans="yes">Yes, I'd like to coordinate</button><button type="button" class="n" data-ans="no">Not this time</button></div>
+      <div class="rb" id="rbtns"><button type="button" data-ans="yes">Yes, I'll coordinate</button><button type="button" class="n" data-ans="no">Not this time</button></div>
     </div>
     <a class="cbtn" href="/calls">Open the calling list ›</a>
     <p class="lockn">🔒 Program coordinator login needed. No login? Open the list, enter your name and email ID, and tap <b>Send my login</b>.</p>
