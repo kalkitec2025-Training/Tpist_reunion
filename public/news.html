@@ -79,7 +79,7 @@
     <p>Please call your batchmates and confirm <b>how many are coming</b> to the reunion in March 2027, including family. Mark each call in the calling list so the event organizer has the final count.</p>
     <div class="dl"><div><span>⏰ Complete within</span><b id="dlT">5d 00h 00m</b></div><small>Deadline: <span id="dlD"></span>. Share the confirmed list with the event organizer by then.</small></div>
     <div class="cprog"><div><b id="cTarget">68</b><small>batchmates</small></div><div><b id="cCalled">0</b><small>called</small></div><div><b id="cComing" style="color:#4ADE80">0</b><small>confirmed coming</small></div></div>
-    <div class="rnote" id="rnote">
+    <div class="rnote" id="rnote" hidden>
       <div class="who"><span>R</span><div><b style="color:#fff">Radhika Hegde</b><br>Event Coordinator · message for Naveen</div></div>
       <p>Dear Naveen, I hope you're doing well. I noticed you haven't requested access to the calling list yet, so I wanted to check in with you. There's no pressure at all. Would you like to coordinate the calls with our batchmates? If your schedule is busy right now, that's completely fine too. Just let me know either way so we can plan. Thank you!</p>
       <div class="rb" id="rbtns"><button type="button" data-ans="yes">Yes, I'll coordinate</button><button type="button" class="n" data-ans="no">Not this time</button></div>
@@ -104,7 +104,7 @@ document.getElementById('rbtns').addEventListener('click', async e => { const b 
   const yes = b.dataset.ans === 'yes';
   try { await fetch('/api/calls/coordinate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answer: b.dataset.ans }) }); } catch (err) {}
   document.getElementById('rbtns').outerHTML = '<p style="color:#5EEAD4;font-weight:700">' + (yes ? '✓ Thank you, Naveen! Open the calling list, enter your name and email ID, and your login will be sent to you.' : '✓ Thank you for letting us know. No worries at all.') + '</p>'; });
-fetch('/api/calls/summary', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('cTarget').textContent = s.target; document.getElementById('cCalled').textContent = s.called; document.getElementById('cComing').textContent = s.coming; }).catch(() => {});
+fetch('/api/calls/summary', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('cTarget').textContent = s.target; document.getElementById('cCalled').textContent = s.called; document.getElementById('cComing').textContent = s.coming; if (s.radhikaNote) document.getElementById('rnote').hidden = false; else document.getElementById('rnote').remove(); }).catch(() => {});
 </script>
 </body>
 </html>

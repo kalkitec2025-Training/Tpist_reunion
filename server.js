@@ -686,13 +686,13 @@ let callFails = 0;
 function callAuth(req, res) {
   const name = String(req.get('x-call-user') || '').trim().toLowerCase(), pass = String(req.get('x-call-code') || '').trim();
   const u = pass && callUsers().find(x => x.name.toLowerCase() === name && x.pass === pass);
-  if (u || (pass && pass === ADMIN_PASSWORD)) { callFails = 0; req.caller = u ? u.name : 'Admin'; if (u) { u.lastSeen = Date.now(); } return true; }
+  if (u || (pass && pass === ADMIN_PASSWORD)) { callFails = 0; req.caller = u ? u.name : 'Admin'; if (u) { u.lastSeen = Date.now(); if (/naveen/i.test(u.name) && !db.radhikaNoteOff) { db.radhikaNoteOff = Date.now(); saveDb(); } } return true; }
   callFails++; setTimeout(() => res.status(401).json({ error: 'Wrong name or password. Ask the Reunion WhatsApp group admins for your login.' }), Math.min(3000, 300 * callFails));
   return false;
 }
 const callSummary = () => { const C = callDb(), M = C.members.filter(m => !m.pinned), n = st => M.filter(m => m.status === st).length;
   return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer'),
-    people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0) }; };
+    people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0), radhikaNote: !db.radhikaNoteOff }; };
 app.post('/api/calls/request', (req, res) => {
   const name = str(req.body.name, 50), email = str(req.body.email, 100).toLowerCase();
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter your name and a valid email ID' });
@@ -1507,7 +1507,7 @@ A.post('/callreq/:id/approve', (req, res) => {
   const r = (db.callRequests || []).find(x => x.id === req.params.id); if (!r) return res.status(404).json({ error: 'Not found' });
   const U = callUsers(); let u = U.find(x => x.name.toLowerCase() === r.name.toLowerCase());
   if (!u) { u = { id: newId(), name: r.name, pass: newPin(), createdAt: Date.now() }; U.push(u); }
-  if (r.email) u.email = r.email; r.done = true; saveDb(); res.json({ ok: true, user: u });
+  if (r.email) u.email = r.email; r.done = true; if (/naveen/i.test(u.name)) db.radhikaNoteOff ||= Date.now(); saveDb(); res.json({ ok: true, user: u });
 });
 A.post('/callreq/:id', (req, res) => {
   const r = (db.callRequests || []).find(x => x.id === req.params.id); if (!r) return res.status(404).json({ error: 'Not found' });
