@@ -82,7 +82,7 @@ function showLock(err) {
   $('app').innerHTML = `<div class="card"><h1>🔒 Program coordinator login</h1>
     <p class="hint">This list is for the reunion program coordinator. Sign in with the login the <b>Reunion WhatsApp group admins</b> gave you.</p>
     <form id="lock"><label for="me">Name</label><input id="me" value="${esc(ME)}" autocomplete="username" required>
-    <label for="code">Password</label><input id="code" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <label for="code">Password</label><input id="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
     <div class="row" style="margin-top:14px"><button class="btn">Sign in</button></div>
     ${err ? `<p class="hint" style="color:#FCA5A5">${esc(err)}</p>` : ''}</form></div>
     <div class="card" id="reqBox"><b>Don't have a login?</b>

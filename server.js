@@ -677,7 +677,10 @@ const callDb = () => { const c = (db.calls ||= { target: 68, members: [] });
   if (!c.radhika) { c.members.unshift({ id: newId(), name: 'Radhika Hegde', role: 'Event Coordinator', pinned: true, phone: '', status: 'pending', note: '', by: '', updatedAt: Date.now() }); c.radhika = 1; saveDb(); }
   return c; };
 // personal coordinator logins (created in Admin); Naveen gets one on first start
-const newPin = () => String(100000 + crypto.randomInt(900000));
+// strong password: 14 characters from upper, lower, digits and symbols (no look-alike characters)
+const newPin = () => { const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '@$%*!+='], all = sets.join('');
+  const ch = [...sets.map(x => x[crypto.randomInt(x.length)]), ...Array.from({ length: 10 }, () => all[crypto.randomInt(all.length)])];
+  for (let i = ch.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [ch[i], ch[j]] = [ch[j], ch[i]]; } return ch.join(''); };
 const callUsers = () => { const U = (db.callUsers ||= []); if (!db.callUsersSeeded) { if (!U.some(u => /^naveen$/i.test(u.name))) U.push({ id: newId(), name: 'Naveen', pass: newPin(), createdAt: Date.now() }); db.callUsersSeeded = 1; saveDb(); } return U; };
 let callFails = 0;
 function callAuth(req, res) {
