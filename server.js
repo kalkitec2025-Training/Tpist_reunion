@@ -701,6 +701,10 @@ app.post('/api/calls/request', (req, res) => {
   R.push({ id: newId(), name, email, t: Date.now(), done: false }); saveDb();
   res.json({ ok: true });
 });
+app.post('/api/calls/coordinate', (req, res) => {
+  const a = req.body.answer === 'yes' ? 'yes' : 'no', L = (db.coordAnswers ||= []);
+  if (L.length < 200) { L.push({ answer: a, t: Date.now() }); saveDb(); } res.json({ ok: true });
+});
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
 app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(callSummary()); });
 app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); res.json({ me: req.caller, summary: callSummary(), members: callDb().members }); });
@@ -1287,6 +1291,7 @@ A.get('/state', (req, res) => {
     album: (db.album || []).slice().reverse().map(p => ({ id: p.id, by: p.byName, t: p.t, size: p.size || 0, album: p.album || '', status: photoStatus(p) })),
     monthPoll: monthPoll(null),
     callRequests: (db.callRequests || []).slice().reverse(),
+    coordAnswers: (db.coordAnswers || []).slice().reverse(),
     accountList: Object.values(db.users).map(u => {
       const r = Object.values(db.rsvps).find(x => x.voterId === 'u:' + u.id);
       return { id: u.id, hidden: !!u.hidden, approval: u.approval || 'approved', blockedUntil: u.blockedUntil && u.blockedUntil > Date.now() ? u.blockedUntil : null, name: u.name || '', email: u.email || '', picture: u.picture || '', createdAt: u.createdAt, lastSeen: u.lastSeen || u.createdAt, registered: !!r, rsvpName: r ? r.name : '', chat: !!(db.chat.users[u.id] && db.chat.users[u.id].consentAt) };

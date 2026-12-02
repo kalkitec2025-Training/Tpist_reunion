@@ -44,6 +44,10 @@
   .dl > div { display:flex; justify-content:space-between; align-items:center; gap:10px; } .dl span { font-weight:700; color:#FECACA; font-size:14px; }
   .dl span { white-space:nowrap; font-size:13px !important; } .dl b { white-space:nowrap; font-size:17px; font-weight:900; font-variant-numeric:tabular-nums; color:#fff; } .dl small { display:block; margin-top:6px; color:#FECACA; font-size:12.5px; line-height:1.5; }
   .call { margin-top:14px; padding:18px 20px; border-radius:20px; background:rgba(15,23,42,.72); backdrop-filter:blur(18px); border:1px solid rgba(45,212,191,.45); }
+  .rnote { margin-top:14px; padding:14px 16px; border-radius:16px; background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.4); }
+  .rnote .who { display:flex; gap:10px; align-items:center; font-size:13px; color:#F9A8D4; } .rnote .who span { width:30px; height:30px; border-radius:50%; background:#EC4899; color:#fff; display:grid; place-items:center; font-weight:800; }
+  .rnote p { margin:10px 0 0; font-size:14.5px; line-height:1.6; color:#F1F5F9; } .rnote .rb { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .rnote button { white-space:nowrap; flex:1 1 auto; font:inherit; font-size:14px; font-weight:700; padding:9px 14px; border-radius:12px; border:0; cursor:pointer; background:#2DD4BF; color:#0F172A; } .rnote button.n { background:rgba(255,255,255,.12); color:#F1F5F9; }
   .call h2 { margin:6px 0 0; font-size:21px; } .call > p { margin:8px 0 0; color:#CBD5E1; font-size:14.5px; line-height:1.6; }
   .cprog { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:14px; }
   .cprog div { background:rgba(255,255,255,.06); border-radius:12px; padding:10px 6px; text-align:center; } .cprog b { display:block; font-size:22px; } .cprog small { color:#A7B1C2; font-size:12px; }
@@ -75,8 +79,13 @@
     <p>Please call your batchmates and confirm <b>how many are coming</b> to the reunion in March 2027, including family. Mark each call in the calling list so the event organizer has the final count.</p>
     <div class="dl"><div><span>⏰ Complete within</span><b id="dlT">5d 00h 00m</b></div><small>Deadline: <span id="dlD"></span>. Share the confirmed list with the event organizer by then.</small></div>
     <div class="cprog"><div><b id="cTarget">68</b><small>batchmates</small></div><div><b id="cCalled">0</b><small>called</small></div><div><b id="cComing" style="color:#4ADE80">0</b><small>confirmed coming</small></div></div>
+    <div class="rnote" id="rnote">
+      <div class="who"><span>R</span><div><b style="color:#fff">Radhika Hegde</b><br>Event Coordinator · message for Naveen</div></div>
+      <p>Dear Naveen, I hope you're doing well. I noticed you haven't requested access to the calling list yet, so I wanted to check in with you. There's no pressure at all. Would you like to coordinate the calls with our batchmates? If your schedule is busy right now, that's completely fine too. Just let me know either way so we can plan. Thank you!</p>
+      <div class="rb" id="rbtns"><button type="button" data-ans="yes">Yes, I'd like to coordinate</button><button type="button" class="n" data-ans="no">Not this time</button></div>
+    </div>
     <a class="cbtn" href="/calls">Open the calling list ›</a>
-    <p class="lockn">🔒 Program coordinator login needed. No login? Open the list and tap <b>Request access</b>.</p>
+    <p class="lockn">🔒 Program coordinator login needed. No login? Open the list, enter your name and email ID, and tap <b>Send my login</b>.</p>
   </section>
 </div>
 <script>
@@ -91,6 +100,10 @@ const dlTick = () => { const ms = DL - Date.now(), el = document.getElementById(
   const d = Math.floor(ms / 86400000), hh = Math.floor(ms % 86400000 / 3600000), mm = Math.floor(ms % 3600000 / 60000), ss = Math.floor(ms % 60000 / 1000), p = n => String(n).padStart(2, '0');
   el.textContent = `${d}d ${p(hh)}h ${p(mm)}m ${p(ss)}s`; };
 dlTick(); setInterval(dlTick, 1000);
+document.getElementById('rbtns').addEventListener('click', async e => { const b = e.target.closest('[data-ans]'); if (!b) return;
+  const yes = b.dataset.ans === 'yes';
+  try { await fetch('/api/calls/coordinate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answer: b.dataset.ans }) }); } catch (err) {}
+  document.getElementById('rbtns').outerHTML = '<p style="color:#5EEAD4;font-weight:700">' + (yes ? '✓ Thank you, Naveen! Open the calling list, enter your name and email ID, and your login will be sent to you.' : '✓ Thank you for letting us know. No worries at all.') + '</p>'; });
 fetch('/api/calls/summary', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('cTarget').textContent = s.target; document.getElementById('cCalled').textContent = s.called; document.getElementById('cComing').textContent = s.coming; }).catch(() => {});
 </script>
 </body>
