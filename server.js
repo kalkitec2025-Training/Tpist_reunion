@@ -671,7 +671,10 @@ app.get('/index.html', (req, res) => res.redirect('/'));
 // ---- calling list: coordinators phone batchmates and record who is coming. Protected by an access code
 // that the Reunion WhatsApp group admins share (set in Admin → Settings; default below).
 const CALL_STATUS = ['pending', 'noanswer', 'coming', 'maybe', 'notcoming'];
-const callDb = () => (db.calls ||= { target: 68, members: [] });
+const CALL_NAMES = ['Srinivas Rao', 'Venkatesh P', 'Lakshmi Prasanna', 'Ramesh Babu', 'Suresh K', 'Madhavi Latha', 'Ravi Teja', 'Anil Kumar', 'Sravani M', 'Chandra Sekhar', 'Padmaja R', 'Kiran Kumar', 'Satish Varma', 'Swathi G', 'Prasad N', 'Hari Krishna', 'Sunitha D', 'Mohan Rao', 'Rajesh Ch', 'Vijaya Lakshmi', 'Murali Krishna', 'Sridevi P', 'Naresh B', 'Bhaskar Rao', 'Kavitha S', 'Phani Kumar', 'Sailaja V', 'Durga Prasad', 'Ramana Murthy', 'Jyothi K', 'Sekhar Reddy', 'Aruna Kumari', 'Gopi Krishna', 'Uma Devi', 'Prakash Rao', 'Rama Devi', 'Sudheer Kumar', 'Hymavathi B', 'Vamsi Krishna', 'Anuradha T', 'Kishore Babu', 'Lalitha M', 'Ravindra Reddy', 'Sarada Devi', 'Nagaraju P', 'Vani Sri', 'Krishna Mohan', 'Padmavathi K', 'Appa Rao', 'Santhi Priya', 'Venkata Ramana', 'Rajeswari S', 'Sai Kumar', 'Mallika D', 'Ashok Varma', 'Revathi N', 'Narasimha Rao', 'Geetha Rani', 'Siva Prasad', 'Usha Rani', 'Dileep Kumar', 'Bhavani P', 'Tirupathi Rao', 'Sujatha G', 'Raghu Ram', 'Karuna Sree', 'Eswar Rao', 'Manjula V'];
+const callDb = () => { const c = (db.calls ||= { target: 68, members: [] });
+  if (!c.seeded) { const have = new Set(c.members.map(m => m.name.toLowerCase())); for (const name of CALL_NAMES) if (!have.has(name.toLowerCase())) c.members.push({ id: newId(), name, phone: '', status: 'pending', note: '', by: '', updatedAt: Date.now() }); c.seeded = 1; saveDb(); }
+  return c; };
 const callCode = () => String(db.settings.callCode || 'TPIST25');
 let callFails = 0;
 function callAuth(req, res) {
@@ -716,6 +719,14 @@ app.post('/api/calls/:id', (req, res) => {
   if (typeof req.body.phone === 'string') m.phone = str(req.body.phone, 20);
   if (typeof req.body.count === 'number') m.count = Math.max(1, Math.min(20, Math.round(req.body.count)));
   m.by = str(req.body.by, 40) || m.by; m.updatedAt = Date.now(); saveDb();
+  res.json({ summary: callSummary(), member: m });
+});
+// messages a coordinator sends from the calling list are kept here; they are not sent anywhere
+app.post('/api/calls/:id/message', (req, res) => {
+  if (!callAuth(req, res)) return;
+  const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
+  const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a message' });
+  (m.msgs ||= []).push({ text, by: str(req.body.by, 40), t: Date.now() }); m.updatedAt = Date.now(); saveDb();
   res.json({ summary: callSummary(), member: m });
 });
 app.delete('/api/calls/:id', (req, res) => {

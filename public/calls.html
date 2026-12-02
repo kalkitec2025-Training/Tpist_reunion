@@ -44,6 +44,9 @@
   .note { margin-top:8px; font-size:13px; padding:8px 10px; }
   .x { border:0; background:none; color:#94A3B8; font-size:18px; cursor:pointer; padding:0 2px; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#2DD4BF; color:#06201D; font-weight:700; padding:10px 16px; border-radius:12px; opacity:0; transition:opacity .25s; pointer-events:none; } .toast.on { opacity:1; }
+  .msgs { margin-top:8px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+  .mb { max-width:88%; background:#115E59; color:#F0FDFA; border-radius:12px 12px 4px 12px; padding:7px 10px; font-size:13px; line-height:1.45; }
+  .mb small { display:block; text-align:right; color:#99F6E4; font-size:10.5px; margin-top:2px; }
   .empty { text-align:center; color:#A7B1C2; padding:16px 0; font-size:14px; }
 </style>
 </head>
@@ -60,6 +63,9 @@ const ST = { pending: 'Not called', noanswer: 'No answer', coming: 'Coming', may
 const COL = { coming: '#22C55E', maybe: '#F59E0B', notcoming: '#EF4444', noanswer: '#64748B' };
 let CODE = '', ME = '', D = null, F = 'all', Q = '';
 try { CODE = localStorage.getItem('callCode') || ''; ME = localStorage.getItem('callBy') || ''; } catch (e) {}
+// personal invite link: /calls?code=XXXX&me=Naveen opens the list straight away
+(() => { const q = new URLSearchParams(location.search); if (q.get('code')) { CODE = q.get('code'); ME = q.get('me') || ME || 'Coordinator';
+  try { localStorage.setItem('callCode', CODE); localStorage.setItem('callBy', ME); } catch (e) {} history.replaceState(null, '', '/calls'); } })();
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
 async function api(path, opt = {}) {
   const r = await fetch('/api/calls' + path, { method: opt.method || 'GET', headers: { 'content-type': 'application/json', 'x-call-code': CODE }, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
@@ -106,6 +112,8 @@ function paint() {
     <div class="st">${['coming', 'maybe', 'notcoming', 'noanswer'].map(k => `<button class="${k} ${m.status === k ? 'on' : ''}" data-st="${k}">${ST[k]}</button>`).join('')}</div>
     ${m.status === 'coming' ? `<div class="row" style="margin-top:8px;gap:8px;font-size:13px;color:#CBD5E1"><span>People coming (incl. family)</span><button class="btn g s" data-cnt="-1">−</button><b>${m.count || 1}</b><button class="btn g s" data-cnt="1">+</button></div>` : ''}
     <input class="note" data-note="${m.id}" placeholder="Note, e.g. coming with family of 4" value="${esc(m.note)}">
+    ${(m.msgs || []).length ? `<div class="msgs">${m.msgs.slice(-3).map(x => `<div class="mb"><span>${esc(x.text)}</span><small>${new Date(x.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} ✓✓</small></div>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn g s" data-msg="${m.id}">💬 Send message${(m.msgs || []).length ? ` (${m.msgs.length})` : ''}</button></div>
     <div class="meta"><span>${m.status === 'pending' ? 'Not called yet' : `${ST[m.status]} · updated by ${esc(m.by || '—')}`}</span><span>${m.status === 'pending' ? '' : new Date(m.updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>
   </div>`).join('') || `<div class="empty">${M.length ? 'No one matches.' : 'No batchmates added yet. Add them above.'}</div>`}</div>`;
 }
@@ -133,6 +141,10 @@ document.addEventListener('click', async e => {
   const st = t.closest('[data-st]');
   if (st) { const m = D.members.find(x => x.id === id), next = m.status === st.dataset.st ? 'pending' : st.dataset.st;
     try { const r = await api('/' + id, { method: 'POST', body: { status: next, by: ME } }); Object.assign(m, r.member); D.summary = r.summary; paint(); toast(next === 'pending' ? 'Reset' : `${m.name}: ${ST[next]}`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }
+  if (t.closest('[data-msg]')) { const m = D.members.find(x => x.id === id);
+    const tx = prompt(`Message to ${m.name}`, `Hi ${m.name.split(' ')[0]}, this is ${ME} from the TPIST Silver Jubilee team. Our reunion is in March 2027 at Radisson Blu, Vizag. Are you coming? Please confirm 🙏`);
+    if (!tx || !tx.trim()) return;
+    try { const r = await api('/' + id + '/message', { method: 'POST', body: { text: tx.trim(), by: ME } }); Object.assign(m, r.member); paint(); toast(`Message sent to ${m.name}`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }
   if (t.closest('[data-phone]')) { const p = prompt('Phone number'); if (!p) return; try { const r = await api('/' + id, { method: 'POST', body: { phone: p, by: ME } }); Object.assign(D.members.find(x => x.id === id), r.member); paint(); } catch (err) {} return; }
   if (t.closest('[data-del]')) { const m = D.members.find(x => x.id === id); if (!confirm(`Remove ${m.name} from the list?`)) return; try { D = { ...D, ...(await api('/' + id, { method: 'DELETE' })) }; paint(); } catch (err) {} return; }
 });
