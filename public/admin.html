@@ -130,6 +130,23 @@ function render() {
   $('hSub').textContent = `${S.rsvps.length} registered of ${st.expected} expected · ${S.accounts} signed-in accounts · storage: ${S.storage === 'postgres' ? 'database (permanent)' : 'file (resets on restart)'}`;
   $('main').innerHTML = ({ overview, elections, rsvps, plan, settings, chat, activity })[tab]();
   loadAdminImgs();
+  if (tab === 'settings') loadCallUsers();
+  if (tab === 'chat') loadCallMsgs();
+}
+async function loadCallUsers() {
+  const box = document.getElementById('cuBox'); if (!box) return;
+  const d = await api('/calls'), base = location.origin + '/calls';
+  box.innerHTML = d.users.map(u => { const link = `${base}?u=${encodeURIComponent(u.name)}&p=${u.pass}`;
+    return `<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid #EEF0F4;color:#111827"><div style="flex:1;min-width:0"><b>${esc(u.name)}</b> · password <code>${esc(u.pass)}</code><div class="sub" style="word-break:break-all">${esc(link)}</div><div class="sub">${u.lastSeen ? 'Last used ' + when(u.lastSeen) : 'Not used yet'}</div></div>
+      <a class="btn s" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Hi ${u.name}, here is your login for the TPIST reunion calling list: ${link}`)}">Send on WhatsApp</a><button type="button" class="btn s" data-cureset="${u.id}">New password</button><button type="button" class="btn s r" data-cudel="${u.id}">✕</button></div>`; }).join('') || 'No logins yet.';
+}
+async function loadCallMsgs() {
+  const box = document.getElementById('cmBox'); if (!box) return;
+  const d = await api('/calls');
+  box.innerHTML = d.members.map(m => `<div style="border:1px solid #E5E7EB;border-radius:12px;padding:12px;margin-top:10px">
+    <div class="row" style="justify-content:space-between"><b>${esc(m.name)}</b>${m.unreadAdmin ? `<span class="pill g">${m.unreadAdmin} new</span>` : ''}</div>
+    ${m.msgs.map(x => `<div style="margin-top:6px;${x.from === 'them' ? '' : 'text-align:right'}"><span style="display:inline-block;max-width:80%;padding:7px 10px;border-radius:10px;font-size:13.5px;background:${x.from === 'them' ? '#F3F4F6' : '#D1FAE5'}">${esc(x.text)}</span><div class="sub" style="font-size:11px">${x.from === 'them' ? 'Reply as ' + esc(m.name) : 'From ' + esc(x.by || '')} · ${when(x.t)}</div></div>`).join('')}
+    <div class="row" style="gap:8px;margin-top:8px"><input data-cmr="${m.id}" placeholder="Reply as ${esc(m.name)}…" style="flex:1"><button type="button" class="btn s p" data-cmsend="${m.id}">Send reply</button></div></div>`).join('') || '<p class="hint">No messages yet.</p>';
 }
 // admin photos come through the admin API (needs the admin password header), so load them as blobs
 const aImgCache = {};
@@ -413,6 +430,7 @@ function chat() {
   const ST = { none:'No plan', pending:'Requested', active:'Active', declined:'Declined', revoked:'Removed' };
   const planSel = (u, def) => `<select data-cplan="${u.id}" style="width:150px">${C.plans.map(p => `<option value="${p.id}" ${p.id === def ? 'selected' : ''}>${esc(p.name)} · ₹${p.price}</option>`).join('')}</select>`;
   return `<div class="grid" style="grid-template-columns:minmax(0,1fr)">
+  <section class="card"><h2>Calling list messages</h2><p class="hint">Messages the program coordinator sent from the calling list. Your reply shows up in his list as a message from that batchmate.</p><div id="cmBox">Loading…</div></section>
   ${chatStatsCard(C.stats)}
   <section class="card"><h2>Chat members (${C.users.length})</h2><p class="hint">Everyone who accepted the chat rules.</p>
     <div class="tw"><table><tr><th>Name</th><th>Status</th><th>Messages sent</th><th></th></tr>
@@ -464,11 +482,12 @@ function settings() {
     <label class="check mt"><input type="checkbox" name="wa_show" ${(s.whatsapp || {}).show !== false ? 'checked' : ''}> Show the WhatsApp Group section on Home</label>
     <h2 class="mt" style="margin-top:22px">Access</h2>
     <label class="check"><input type="checkbox" name="requireApproval" ${s.requireApproval !== false ? 'checked' : ''}> New Google sign-ins need my approval before they can use the app</label>
-    <h2 class="mt" style="margin-top:22px">Calling list access code</h2>
-    <p class="hint">Coordinators open <b>/calls</b> with this code. Share it in the Reunion WhatsApp group (admins only). At least 4 characters.</p>
-    <input name="callCode" value="${esc(s.callCode || 'TPIST25')}" style="max-width:240px;margin-bottom:10px">
+    <h2 class="mt" style="margin-top:22px">Calling list logins</h2>
+    <p class="hint">Only these people can open <b>/calls</b>. Send each one their personal link on WhatsApp; it signs them in straight away.</p>
+    <div id="cuBox" class="hint">Loading…</div>
+    <div class="row" style="gap:8px;margin:8px 0 14px"><input id="cuName" placeholder="Name for a new login" style="max-width:220px"><button type="button" class="btn s" data-cuadd>Add login</button></div>
     ${(S.callRequests || []).length ? `<div style="margin:6px 0 14px"><b>Access requests (${S.callRequests.filter(r => !r.done).length} new)</b>
-      ${S.callRequests.map(r => `<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid #EEF0F4;${r.done ? 'opacity:.55' : ''}"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b> · <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> · <a href="https://wa.me/${esc(r.phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'))}" target="_blank" rel="noopener">WhatsApp</a><div class="sub">${when(r.t)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><button type="button" class="btn s" data-creq="${r.id}" data-done="${r.done ? 0 : 1}">${r.done ? 'Undo' : 'Code shared ✓'}</button><button type="button" class="btn s r" data-creqdel="${r.id}">✕</button></div>`).join('')}</div>` : '<p class="hint">No access requests yet.</p>'}
+      ${S.callRequests.map(r => `<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid #EEF0F4;${r.done ? 'opacity:.55' : ''}"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b> · <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> · <a href="https://wa.me/${esc(r.phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'))}" target="_blank" rel="noopener">WhatsApp</a><div class="sub">${when(r.t)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><button type="button" class="btn s" data-creq="${r.id}" data-done="${r.done ? 0 : 1}">${r.done ? 'Undo' : 'Login sent ✓'}</button><button type="button" class="btn s r" data-creqdel="${r.id}">✕</button></div>`).join('')}</div>` : '<p class="hint">No access requests yet.</p>'}
     <h2 class="mt" style="margin-top:22px">Pause the app</h2>
     <label class="check" style="margin-bottom:10px"><input type="checkbox" name="frozen" ${s.frozen ? 'checked' : ''}> App paused: everyone sees the Core Committee's "back in January 2027" note, and nothing can be changed. Untick to bring the app back.</label>
     <h2 class="mt" style="margin-top:22px">Album</h2>
@@ -528,6 +547,10 @@ document.addEventListener('click', run(async e => {
   const ap = t.closest('[data-appr]'); if (ap) { const [id, action] = ap.dataset.appr.split('|'); await api(`/accounts/${id}/approval`, { method:'POST', json:{ action } }); toast(action === 'approved' ? 'Approved — they can now use the app' : 'Declined'); return load(); }
   const pk = t.closest('[data-phok],[data-phno]'); if (pk) { const ok = !!pk.dataset.phok; await api(`/album/${pk.dataset.phok || pk.dataset.phno}/status`, { method:'POST', json:{ status: ok ? 'approved' : 'rejected' } }); toast(ok ? 'Photo approved' : 'Photo rejected'); return load(); }
   if (t.closest('[data-phall]')) { const P = (S.album || []).filter(p => p.status === 'pending'); if (!confirm(`Approve all ${P.length} photos?`)) return; for (const p of P) await api(`/album/${p.id}/status`, { method:'POST', json:{ status:'approved' } }); toast('All approved'); return load(); }
+  if (t.closest('[data-cuadd]')) { const n = document.getElementById('cuName').value.trim(); if (!n) return; await api('/callusers', { method:'POST', json:{ name: n } }); toast('Login added'); return loadCallUsers(); }
+  const cur = t.closest('[data-cureset]'); if (cur) { if (!confirm('Make a new password? The old link will stop working.')) return; await api(`/callusers/${cur.dataset.cureset}/reset`, { method:'POST', json:{} }); return loadCallUsers(); }
+  const cud = t.closest('[data-cudel]'); if (cud) { if (!confirm('Remove this login?')) return; await api(`/callusers/${cud.dataset.cudel}`, { method:'DELETE' }); return loadCallUsers(); }
+  const cms = t.closest('[data-cmsend]'); if (cms) { const inp = document.querySelector(`[data-cmr="${cms.dataset.cmsend}"]`); if (!inp.value.trim()) return; await api(`/calls/${cms.dataset.cmsend}/reply`, { method:'POST', json:{ text: inp.value.trim() } }); toast('Reply sent'); return loadCallMsgs(); }
   const cq = t.closest('[data-creq]'); if (cq) { await api(`/callreq/${cq.dataset.creq}`, { method:'POST', json:{ done: cq.dataset.done === '1' } }); return load(); }
   const cqd = t.closest('[data-creqdel]'); if (cqd) { await api(`/callreq/${cqd.dataset.creqdel}`, { method:'POST', json:{ remove: true } }); return load(); }
   const dp = t.closest('[data-delphoto]'); if (dp) { if (!confirm('Remove this photo from the album?')) return; await api(`/album/${dp.dataset.delphoto}`, { method:'DELETE' }); toast('Photo removed'); return load(); }

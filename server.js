@@ -675,12 +675,15 @@ const CALL_NAMES = ['Srinivas Rao', 'Venkatesh P', 'Lakshmi Prasanna', 'Ramesh B
 const callDb = () => { const c = (db.calls ||= { target: 68, members: [] });
   if (!c.seeded) { const have = new Set(c.members.map(m => m.name.toLowerCase())); for (const name of CALL_NAMES) if (!have.has(name.toLowerCase())) c.members.push({ id: newId(), name, phone: '', status: 'pending', note: '', by: '', updatedAt: Date.now() }); c.seeded = 1; saveDb(); }
   return c; };
-const callCode = () => String(db.settings.callCode || 'TPIST25');
+// personal coordinator logins (created in Admin); Naveen gets one on first start
+const newPin = () => String(100000 + crypto.randomInt(900000));
+const callUsers = () => { const U = (db.callUsers ||= []); if (!db.callUsersSeeded) { if (!U.some(u => /^naveen$/i.test(u.name))) U.push({ id: newId(), name: 'Naveen', pass: newPin(), createdAt: Date.now() }); db.callUsersSeeded = 1; saveDb(); } return U; };
 let callFails = 0;
 function callAuth(req, res) {
-  const c = String(req.get('x-call-code') || '').trim();
-  if (c && (c.toUpperCase() === callCode().toUpperCase() || c === ADMIN_PASSWORD)) { callFails = 0; return true; }
-  callFails++; setTimeout(() => res.status(401).json({ error: 'Wrong access code. Ask the Reunion WhatsApp group admins for it.' }), Math.min(3000, 300 * callFails));
+  const name = String(req.get('x-call-user') || '').trim().toLowerCase(), pass = String(req.get('x-call-code') || '').trim();
+  const u = pass && callUsers().find(x => x.name.toLowerCase() === name && x.pass === pass);
+  if (u || (pass && pass === ADMIN_PASSWORD)) { callFails = 0; req.caller = u ? u.name : 'Admin'; if (u) { u.lastSeen = Date.now(); } return true; }
+  callFails++; setTimeout(() => res.status(401).json({ error: 'Wrong name or password. Ask the Reunion WhatsApp group admins for your login.' }), Math.min(3000, 300 * callFails));
   return false;
 }
 const callSummary = () => { const C = callDb(), M = C.members, n = st => M.filter(m => m.status === st).length;
@@ -696,10 +699,10 @@ app.post('/api/calls/request', (req, res) => {
 });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
 app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(callSummary()); });
-app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); res.json({ summary: callSummary(), members: callDb().members }); });
+app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); res.json({ me: req.caller, summary: callSummary(), members: callDb().members }); });
 app.post('/api/calls/members', (req, res) => {
   if (!callAuth(req, res)) return;
-  const C = callDb(), by = str(req.body.by, 40);
+  const C = callDb(), by = req.caller;
   const names = (Array.isArray(req.body.names) ? req.body.names : [req.body.name]).map(x => str(x, 60)).filter(Boolean).slice(0, 300);
   const have = new Set(C.members.map(m => m.name.toLowerCase()));
   let added = 0;
@@ -718,7 +721,7 @@ app.post('/api/calls/:id', (req, res) => {
   if (typeof req.body.note === 'string') m.note = str(req.body.note, 200);
   if (typeof req.body.phone === 'string') m.phone = str(req.body.phone, 20);
   if (typeof req.body.count === 'number') m.count = Math.max(1, Math.min(20, Math.round(req.body.count)));
-  m.by = str(req.body.by, 40) || m.by; m.updatedAt = Date.now(); saveDb();
+  m.by = req.caller; m.updatedAt = Date.now(); saveDb();
   res.json({ summary: callSummary(), member: m });
 });
 // messages a coordinator sends from the calling list are kept here; they are not sent anywhere
@@ -726,7 +729,7 @@ app.post('/api/calls/:id/message', (req, res) => {
   if (!callAuth(req, res)) return;
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
   const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a message' });
-  (m.msgs ||= []).push({ text, by: str(req.body.by, 40), t: Date.now() }); m.updatedAt = Date.now(); saveDb();
+  (m.msgs ||= []).push({ text, by: req.caller, t: Date.now(), from: 'me' }); m.updatedAt = Date.now(); m.unreadAdmin = (m.unreadAdmin || 0) + 1; saveDb();
   res.json({ summary: callSummary(), member: m });
 });
 app.delete('/api/calls/:id', (req, res) => {
@@ -1308,7 +1311,6 @@ A.put('/settings', (req, res) => {
   if (typeof b.requireApproval === 'boolean') s.requireApproval = b.requireApproval;
   if (typeof b.albumApproval === 'boolean') s.albumApproval = b.albumApproval;
   if (typeof b.frozen === 'boolean') s.frozen = b.frozen;
-  if (typeof b.callCode === 'string' && b.callCode.trim().length >= 4) s.callCode = b.callCode.trim().slice(0, 30);
   if (b.monthCloseIn !== undefined && b.monthCloseIn !== 'keep') { const t = closeInToTime(b.monthCloseIn); if (t !== undefined) s.monthClosesAt = t; }
   if (typeof b.albumLink === 'string') s.albumLink = /^https:\/\//.test(b.albumLink.trim()) ? str(b.albumLink.trim(), 500) : '';
   if (b.whatsapp && typeof b.whatsapp === 'object') {
@@ -1476,6 +1478,21 @@ A.get('/album/:id/:kind(t|f)', async (req, res) => {
   if (!b) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=3600').type('jpeg').send(b);
 });
+A.get('/calls', (req, res) => res.json({ users: callUsers(), members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
+A.post('/callusers', (req, res) => {
+  const name = str(req.body.name, 40); if (!name) return res.status(400).json({ error: 'Enter a name' });
+  const U = callUsers(); if (U.some(u => u.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: 'That name already has a login' });
+  U.push({ id: newId(), name, pass: newPin(), createdAt: Date.now() }); saveDb(); res.json({ ok: true });
+});
+A.post('/callusers/:id/reset', (req, res) => { const u = callUsers().find(x => x.id === req.params.id); if (!u) return res.status(404).end(); u.pass = newPin(); saveDb(); res.json({ ok: true }); });
+A.delete('/callusers/:id', (req, res) => { db.callUsers = callUsers().filter(x => x.id !== req.params.id); saveDb(); res.json({ ok: true }); });
+// a reply typed in Admin shows in the calling list as a message from that batchmate
+A.post('/calls/:id/reply', (req, res) => {
+  const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
+  const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a reply' });
+  (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
+});
+A.post('/calls/:id/seen', (req, res) => { const m = callDb().members.find(x => x.id === req.params.id); if (m) { m.unreadAdmin = 0; saveDb(); } res.json({ ok: true }); });
 A.post('/callreq/:id', (req, res) => {
   const r = (db.callRequests || []).find(x => x.id === req.params.id); if (!r) return res.status(404).json({ error: 'Not found' });
   if (req.body.remove) db.callRequests = db.callRequests.filter(x => x !== r); else r.done = !!req.body.done;
