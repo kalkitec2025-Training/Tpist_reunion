@@ -104,7 +104,7 @@ function paint() {
   </div>
   ${PIN.map(m => `<div class="card pin" data-id="${m.id}">
     <div class="mh"><span class="pav">${esc(m.name[0])}</span><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small class="role">${esc(m.role || '')}</small></div></div>
-    ${(m.msgs || []).length ? `<div class="msgs">${m.msgs.slice(-4).map(x => `<div class="mb ${x.from === 'them' ? 'in' : ''}">${x.from === 'them' ? `<b>${esc(m.name)}</b>` : ''}<span>${esc(x.text)}</span><small>${new Date(x.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.from === 'them' ? '' : ' ✓✓'}</small></div>`).join('')}</div>` : '<p class="hint" style="margin-top:8px">Send Radhika an update on how the calls are going.</p>'}
+    ${(m.msgs || []).length ? `<div class="msgs">${m.msgs.slice(-4).map(x => `<div class="mb ${x.from === 'them' ? 'in' : ''}"${x.from === 'them' && !x.seenAt ? ` data-seen="${m.id}|${x.t}"` : ''}>${x.from === 'them' ? `<b>${esc(m.name)}</b>` : ''}<span>${esc(x.text)}</span><small>${new Date(x.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.from === 'them' ? '' : ' ✓✓'}</small></div>`).join('')}</div>` : '<p class="hint" style="margin-top:8px">Send Radhika an update on how the calls are going.</p>'}
     <div class="row" style="margin-top:10px"><button class="btn s" data-msg="${m.id}">💬 Message ${esc(m.name.split(' ')[0])}</button></div>
   </div>`).join('')}
   <div class="card">
@@ -120,11 +120,25 @@ function paint() {
     <div class="st">${['coming', 'maybe', 'notcoming', 'noanswer'].map(k => `<button class="${k} ${m.status === k ? 'on' : ''}" data-st="${k}">${ST[k]}</button>`).join('')}</div>
     ${m.status === 'coming' ? `<div class="row" style="margin-top:8px;gap:8px;font-size:13px;color:#CBD5E1"><span>People coming (incl. family)</span><button class="btn g s" data-cnt="-1">−</button><b>${m.count || 1}</b><button class="btn g s" data-cnt="1">+</button></div>` : ''}
     <input class="note" data-note="${m.id}" placeholder="Note, e.g. coming with family of 4" value="${esc(m.note)}">
-    ${(m.msgs || []).length ? `<div class="msgs">${m.msgs.slice(-4).map(x => `<div class="mb ${x.from === 'them' ? 'in' : ''}">${x.from === 'them' ? `<b>${esc(m.name)}</b>` : ''}<span>${esc(x.text)}</span><small>${new Date(x.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.from === 'them' ? '' : ' ✓✓'}</small></div>`).join('')}</div>` : ''}
+    ${(m.msgs || []).length ? `<div class="msgs">${m.msgs.slice(-4).map(x => `<div class="mb ${x.from === 'them' ? 'in' : ''}"${x.from === 'them' && !x.seenAt ? ` data-seen="${m.id}|${x.t}"` : ''}>${x.from === 'them' ? `<b>${esc(m.name)}</b>` : ''}<span>${esc(x.text)}</span><small>${new Date(x.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${x.from === 'them' ? '' : ' ✓✓'}</small></div>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:8px"><button class="btn g s" data-msg="${m.id}">💬 Send message${(m.msgs || []).length ? ` (${m.msgs.length})` : ''}</button></div>
     <div class="meta"><span>${m.status === 'pending' ? 'Not called yet' : `${ST[m.status]} · updated by ${esc(m.by || '—')}`}</span><span>${m.status === 'pending' ? '' : new Date(m.updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></div>
   </div>`).join('') || `<div class="empty">${M.length ? 'No one matches.' : 'No batchmates added yet. Add them above.'}</div>`}</div>`;
+  watchSeen();
 }
+// read receipts: a reply counts as seen once it has been on screen for about a second
+let seenObs, seenQ = new Set(), seenSent = new Set(), seenTimer;
+function watchSeen() {
+  if (!('IntersectionObserver' in window) || ME === 'Admin') return;
+  if (seenObs) seenObs.disconnect();
+  seenObs = new IntersectionObserver(es => es.forEach(en => { const k = en.target.dataset.seen;
+    if (en.isIntersecting && document.visibilityState === 'visible') { en.target._t = setTimeout(() => { if (!seenSent.has(k)) { seenQ.add(k); clearTimeout(seenTimer); seenTimer = setTimeout(flushSeen, 500); } }, 1000); }
+    else clearTimeout(en.target._t); }), { threshold: 0.6 });
+  document.querySelectorAll('[data-seen]').forEach(el => seenObs.observe(el));
+}
+function flushSeen() { const items = [...seenQ].map(k => { const [id, t] = k.split('|'); return { id, t: +t }; }); if (!items.length) return;
+  seenQ.forEach(k => seenSent.add(k)); seenQ.clear();
+  fetch('/api/calls/seen', { method: 'POST', headers: { 'content-type': 'application/json', 'x-call-user': ME, 'x-call-code': CODE }, body: JSON.stringify({ items }) }).catch(() => {}); }
 async function load() { try { D = await api(''); if (D.me && D.me !== 'Admin') { ME = D.me; try { localStorage.setItem('callBy', ME); } catch (e) {} } paint(); } catch (e) { if (e.message !== 'locked') toast(e.message); } }
 document.addEventListener('submit', async e => {
   if (e.target.id === 'req') { e.preventDefault();

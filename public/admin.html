@@ -81,8 +81,7 @@
     <div class="hrow"><div><div class="ttl" id="hTitle">Reunion Admin</div><div class="sub" id="hSub"></div></div>
       <div class="row"><a href="/" target="_blank"><button class="btn">Open app ↗</button></a></div></div>
     <nav id="tabs">
-      <button data-t="overview" class="on">Overview</button><button data-t="elections">Elections</button>
-      <button data-t="rsvps">Registrations</button><button data-t="plan">Plan & tasks</button><button data-t="activity">Activity</button><button data-t="chat">Chat</button><button data-t="settings">Settings</button>
+      <button data-t="msgs" class="on">💬 Messages</button><button data-t="track">📞 Tracking</button><button data-t="logins">🔑 Logins</button><button data-t="settings">⚙️ Settings</button>
     </nav>
   </div></header>
   <main id="main"></main>
@@ -91,7 +90,7 @@
 
 <script>
 let qPass = '';
-let PW = sessionStorage.getItem('pw') || '', S = null, tab = 'overview', selE = null, q = '', qStatus = '', sched = null;
+let PW = sessionStorage.getItem('pw') || '', S = null, tab = 'msgs', selE = null, q = '', qStatus = '', sched = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const closeSel = (name, at) => `<select name="${name}"><option value="keep">${at ? (at > Date.now() ? `Closes ${when(at)} (${left(at)})` : `Closed ${when(at)}`) : 'No closing date'}</option>${at ? '<option value="none">Remove closing date</option>' : ''}${[[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [360, '6 hours']].map(([m, l]) => `<option value="m${m}">Close in ${l}</option>`).join('')}${[1, 2, 3, 5, 7, 10, 14, 21, 30].map(d => `<option value="${d}">Close in ${d} day${d === 1 ? '' : 's'}</option>`).join('')}</select>`;
@@ -128,10 +127,12 @@ function render() {
   const st = S.settings;
   $('hTitle').textContent = `${st.eventTitle} · Admin`;
   $('hSub').textContent = `${S.rsvps.length} registered of ${st.expected} expected · ${S.accounts} signed-in accounts · storage: ${S.storage === 'postgres' ? 'database (permanent)' : 'file (resets on restart)'}`;
-  $('main').innerHTML = ({ overview, elections, rsvps, plan, settings, chat, activity })[tab]();
+  $('hSub').textContent = 'Calling list · TPIST Silver Jubilee Reunion · March 2027';
+  $('main').innerHTML = ({ msgs: msgsTab, track: trackTab, logins: loginsTab, settings: settingsTab })[tab]();
   loadAdminImgs();
-  if (tab === 'settings') loadCallUsers();
-  if (tab === 'chat') loadCallMsgs();
+  if (tab === 'logins') loadCallUsers();
+  if (tab === 'msgs') loadCallMsgs();
+  if (tab === 'track') loadTrack();
 }
 function loginMail(u) { const base = location.origin + '/calls', link = `${base}?u=${encodeURIComponent(u.name)}&p=${encodeURIComponent(u.pass)}`;
   return `mailto:${(u.email || '').replace(/[^\w.+@-]/g, '')}?subject=${encodeURIComponent('Your login for the TPIST Silver Jubilee calling list')}&body=${encodeURIComponent(`Dear ${u.name},\n\n${/naveen/i.test(u.name) ? 'Congratulations once again on being elected to the Core Committee as our Program Coordinator.' : 'Thank you for helping us reach our batchmates.'}\n\nPlease use the login below to open the calling list, call our batchmates and record who is coming to the reunion in March 2027 at Radisson Blu, Visakhapatnam.\n\nLink: ${base}\nName: ${u.name}\nPassword: ${u.pass}\n\nOr open this personal link to sign in directly:\n${link}\n\nPlease keep this password private. Radhika Hegde, our Event Coordinator, is available in the list if you need anything.\n\nWarm regards,\nCore Committee\nTPIST Silver Jubilee Reunion`)}`; }
@@ -146,9 +147,10 @@ async function loadCallUsers() {
 async function loadCallMsgs() {
   const box = document.getElementById('cmBox'); if (!box) return;
   const d = await api('/calls');
+  const lo = document.getElementById('lastOpen'); if (lo) lo.innerHTML = d.users.map(u => `<span class="pill ${u.lastSeen ? 'g' : ''}">${esc(u.name)}: ${u.lastSeen ? 'last opened the list ' + when(u.lastSeen) : 'has not opened the list yet'}</span>`).join(' ') || 'No logins yet.';
   box.innerHTML = d.members.map(m => `<div style="border:1px solid #E5E7EB;border-radius:12px;padding:12px;margin-top:10px">
     <div class="row" style="justify-content:space-between"><b>${esc(m.name)}</b>${m.unreadAdmin ? `<span class="pill g">${m.unreadAdmin} new</span>` : ''}</div>
-    ${m.msgs.map(x => `<div style="margin-top:6px;${x.from === 'them' ? '' : 'text-align:right'}"><span style="display:inline-block;max-width:80%;padding:7px 10px;border-radius:10px;font-size:13.5px;background:${x.from === 'them' ? '#F3F4F6' : '#D1FAE5'}">${esc(x.text)}</span><div class="sub" style="font-size:11px">${x.from === 'them' ? 'Reply as ' + esc(m.name) : 'From ' + esc(x.by || '')} · ${when(x.t)}${x.from === 'them' ? `${m.pinned ? '' : ` · <a href="#" data-cmmv="${m.id}" data-t="${x.t}">Move to Radhika</a>`} · <a href="#" data-cmdel="${m.id}" data-t="${x.t}" style="color:#B91C1C">Delete</a>` : ''}</div></div>`).join('')}
+    ${m.msgs.map(x => `<div style="margin-top:6px;${x.from === 'them' ? '' : 'text-align:right'}"><span style="display:inline-block;max-width:80%;padding:7px 10px;border-radius:10px;font-size:13.5px;background:${x.from === 'them' ? '#F3F4F6' : '#D1FAE5'}">${esc(x.text)}</span><div class="sub" style="font-size:11px">${x.from === 'them' ? 'Reply as ' + esc(m.name) : 'From ' + esc(x.by || '')} · ${when(x.t)}${x.from === 'them' ? (x.seenAt ? ` · <b style="color:#2563EB">✓✓ Seen by ${esc(x.seenBy || 'coordinator')} · ${when(x.seenAt)}</b>` : ' · <span style="color:#9CA3AF">✓ Not seen yet</span>') : ''}${x.from === 'them' ? `${m.pinned ? '' : ` · <a href="#" data-cmmv="${m.id}" data-t="${x.t}">Move to Radhika</a>`} · <a href="#" data-cmdel="${m.id}" data-t="${x.t}" style="color:#B91C1C">Delete</a>` : ''}</div></div>`).join('')}
     <div class="row" style="gap:8px;margin-top:8px"><input data-cmr="${m.id}" placeholder="Reply as ${esc(m.name)}…" style="flex:1"><button type="button" class="btn s p" data-cmsend="${m.id}">Send reply</button></div></div>`).join('') || '<p class="hint">No messages yet.</p>';
 }
 // admin photos come through the admin API (needs the admin password header), so load them as blobs
@@ -161,6 +163,44 @@ async function loadAdminImgs() {
 }
 
 // ------------------------------------------------------------ overview
+function msgsTab() {
+  return `<section class="card"><h2>Calling list messages</h2>
+    <div id="lastOpen" style="margin:4px 0 8px">Loading…</div>
+    <p class="hint">Messages the program coordinator sent from the calling list. Your reply shows in his list as from that batchmate. Under each reply you'll see <b style="color:#2563EB">✓✓ Seen</b> once it has been on his screen, or <span style="color:#9CA3AF">✓ Not seen yet</span>.</p>
+    <div id="cmBox">Loading…</div></section>`;
+}
+function trackTab() { return `<div id="trBox"><section class="card">Loading…</section></div>`; }
+async function loadTrack() {
+  const box = document.getElementById('trBox'); if (!box) return;
+  const d = await api('/calls'), s = d.summary, M = d.all.filter(m => !m.pinned), ST = { coming:'Coming', maybe:'Maybe', notcoming:'Not coming', noanswer:'No answer', pending:'Not called' };
+  const sent = {}; d.all.forEach(m => (m.msgs || []).forEach(x => { if (x.from === 'me') { const k = new Date(x.t).toLocaleDateString('en-IN', { day:'numeric', month:'short' }); sent[k] = (sent[k] || 0) + 1; } }));
+  const days = Object.entries(sent), mx = Math.max(1, ...days.map(x => x[1]));
+  const done = M.filter(m => m.status !== 'pending').sort((a, b) => b.updatedAt - a.updatedAt);
+  box.innerHTML = `<section class="card"><h2>Progress</h2><div class="kpis">
+      <div class="kpi"><b>${s.called} / ${s.listed}</b><span>Called</span></div><div class="kpi"><b style="color:#15803D">${s.coming}</b><span>Coming</span></div>
+      <div class="kpi"><b>${s.people}</b><span>People coming (incl. family)</span></div><div class="kpi"><b>${s.maybe}</b><span>Maybe</span></div>
+      <div class="kpi"><b>${s.notcoming}</b><span>Not coming</span></div><div class="kpi"><b>${s.noanswer}</b><span>No answer</span></div></div>
+      <div style="margin-top:10px">${d.users.map(u => `<span class="pill ${u.lastSeen ? 'g' : ''}">${esc(u.name)}: ${u.lastSeen ? 'last opened ' + when(u.lastSeen) : 'not opened yet'}</span>`).join(' ')}</div></section>
+    <section class="card" style="margin-top:16px"><h2>Messages sent by the coordinator, per day</h2>
+      ${days.length ? days.map(([k, n]) => `<div class="row" style="gap:10px;margin-top:6px"><span style="width:70px;font-size:13px">${k}</span><div style="flex:1;background:#F3F4F6;border-radius:6px"><div style="width:${n / mx * 100}%;background:#2563EB;color:#fff;font-size:12px;padding:3px 6px;border-radius:6px;min-width:22px">${n}</div></div></div>`).join('') : '<p class="hint">No messages sent yet.</p>'}</section>
+    <section class="card" style="margin-top:16px"><h2>Calls marked (${done.length})</h2>
+      ${done.map(m => `<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid #EEF0F4"><div style="flex:1;min-width:0"><b>${esc(m.name)}</b> <span class="pill ${m.status === 'coming' ? 'g' : m.status === 'notcoming' ? 'r' : 'o'}">${ST[m.status]}${m.status === 'coming' ? ' · ' + (m.count || 1) : ''}</span>${m.note ? `<div class="sub">${esc(m.note)}</div>` : ''}</div><div class="sub" style="text-align:right">by ${esc(m.by || '—')}<br>${when(m.updatedAt)}</div></div>`).join('') || '<p class="hint">No calls marked yet.</p>'}</section>`;
+}
+function loginsTab() {
+  return `<section class="card" style="max-width:820px"><h2>Calling list logins</h2>
+    <p class="hint">Only these people can open <b>/calls</b>. Send each one their login by email (from the Core Committee Gmail) or WhatsApp. The personal link signs them in straight away.</p>
+    <div id="cuBox" class="hint">Loading…</div>
+    <div class="row" style="gap:8px;margin:8px 0 14px"><input id="cuName" placeholder="Name for a new login" style="max-width:220px"><button type="button" class="btn s" data-cuadd>Add login</button></div>
+    ${(S.coordAnswers || []).length ? `<div style="margin:6px 0 14px;padding:10px 12px;border-radius:12px;background:#FDF2F8"><b>Reply to Radhika's message</b> ("would you like to coordinate?")${S.coordAnswers.slice(0, 5).map(x => `<div class="sub">${x.answer === 'yes' ? '✅ Yes, I\'ll coordinate' : '❌ Not this time'} · ${when(x.t)}</div>`).join('')}</div>` : ''}
+    <h2 style="margin-top:18px">Login requests</h2>
+    ${(S.callRequests || []).length ? S.callRequests.map(r => `<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid #EEF0F4;${r.done ? 'opacity:.55' : ''}"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b> · ${r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : esc(r.phone || '')}<div class="sub">${when(r.t)}${r.done ? ' · login created' : ''}</div></div>${r.done ? `<button type="button" class="btn s" data-creq="${r.id}" data-done="0">Undo</button>` : `<button type="button" class="btn s p" data-creqok="${r.id}">Create login &amp; email</button>`}<button type="button" class="btn s r" data-creqdel="${r.id}">✕</button></div>`).join('') : '<p class="hint">No login requests yet.</p>'}
+  </section>`;
+}
+function settingsTab() {
+  return `<section class="card" style="max-width:820px"><h2>Pause the app</h2>
+    <label class="check"><input type="checkbox" id="frz" ${S.settings.frozen ? 'checked' : ''}> App paused: the home page shows only the Core Committee notice and the calling list. Everything else is closed.</label>
+    <div class="row mt"><button type="button" class="btn p" data-savefrz>Save</button></div></section>`;
+}
 function overview() {
   const R = S.rsvps, n = f => R.filter(f).length;
   const pick = {}; R.forEach(r => { const k = r.pickup || 'Own transport'; pick[k] = (pick[k] || 0) + 1; });
@@ -554,6 +594,7 @@ document.addEventListener('click', run(async e => {
   if (t.closest('[data-cuadd]')) { const n = document.getElementById('cuName').value.trim(); if (!n) return; await api('/callusers', { method:'POST', json:{ name: n } }); toast('Login added'); return loadCallUsers(); }
   const cur = t.closest('[data-cureset]'); if (cur) { if (!confirm('Make a new password? The old link will stop working.')) return; await api(`/callusers/${cur.dataset.cureset}/reset`, { method:'POST', json:{} }); return loadCallUsers(); }
   const cud = t.closest('[data-cudel]'); if (cud) { if (!confirm('Remove this login?')) return; await api(`/callusers/${cud.dataset.cudel}`, { method:'DELETE' }); return loadCallUsers(); }
+  if (t.closest('[data-savefrz]')) { await api('/settings', { method:'PUT', json:{ frozen: document.getElementById('frz').checked } }); toast('Saved'); return load(); }
   const cmv = t.closest('[data-cmmv],[data-cmdel]'); if (cmv) { e.preventDefault(); const mv = 'cmmv' in cmv.dataset, id = mv ? cmv.dataset.cmmv : cmv.dataset.cmdel;
     if (!confirm(mv ? 'Move this reply to Radhika (it will show as from Radhika)?' : 'Delete this reply?')) return;
     await api(`/calls/${id}/msg/${cmv.dataset.t}`, { method:'POST', json:{ action: mv ? 'radhika' : 'delete' } }); toast(mv ? 'Moved to Radhika' : 'Deleted'); return loadCallMsgs(); }

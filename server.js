@@ -722,6 +722,14 @@ app.post('/api/calls/members', (req, res) => {
   }
   saveDb(); res.json({ added, summary: callSummary(), members: C.members });
 });
+app.post('/api/calls/seen', (req, res) => {
+  if (!callAuth(req, res)) return; if (req.caller === 'Admin') return res.json({ ok: true });
+  const M = callDb().members, now = Date.now(); let n = 0;
+  for (const it of (Array.isArray(req.body.items) ? req.body.items : []).slice(0, 200)) {
+    const m = M.find(x => x.id === it.id), x = m && (m.msgs || []).find(y => y.t === +it.t && y.from === 'them');
+    if (x && !x.seenAt) { x.seenAt = now; x.seenBy = req.caller; n++; } }
+  if (n) saveDb(); res.json({ ok: true });
+});
 app.post('/api/calls/:id', (req, res) => {
   if (!callAuth(req, res)) return;
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
@@ -1487,7 +1495,7 @@ A.get('/album/:id/:kind(t|f)', async (req, res) => {
   if (!b) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=3600').type('jpeg').send(b);
 });
-A.get('/calls', (req, res) => res.json({ users: callUsers(), members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
+A.get('/calls', (req, res) => res.json({ users: callUsers(), summary: callSummary(), all: callDb().members, members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
 A.post('/callusers', (req, res) => {
   const name = str(req.body.name, 40); if (!name) return res.status(400).json({ error: 'Enter a name' });
   const U = callUsers(); if (U.some(u => u.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: 'That name already has a login' });
