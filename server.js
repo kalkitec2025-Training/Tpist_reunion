@@ -1501,6 +1501,15 @@ A.post('/calls/:id/reply', (req, res) => {
   const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a reply' });
   (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
+// fix a reply typed in the wrong card: delete it, or move it to Radhika's card (sent as from Radhika)
+A.post('/calls/:id/msg/:t', (req, res) => {
+  const C = callDb(), m = C.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
+  const i = (m.msgs || []).findIndex(x => String(x.t) === req.params.t); if (i < 0) return res.status(404).json({ error: 'Message not found' });
+  const [x] = m.msgs.splice(i, 1);
+  if (req.body.action === 'radhika') { const r = C.members.find(y => y.pinned && /radhika/i.test(y.name)); if (!r) return res.status(404).json({ error: 'Radhika not found' });
+    (r.msgs ||= []).push({ ...x, by: r.name, from: 'them' }); r.msgs.sort((a, b) => a.t - b.t); r.updatedAt = Date.now(); }
+  saveDb(); res.json({ ok: true });
+});
 A.post('/calls/:id/seen', (req, res) => { const m = callDb().members.find(x => x.id === req.params.id); if (m) { m.unreadAdmin = 0; saveDb(); } res.json({ ok: true }); });
 // create (or reuse) a login for an access request and remember the email it goes to
 A.post('/callreq/:id/approve', (req, res) => {
