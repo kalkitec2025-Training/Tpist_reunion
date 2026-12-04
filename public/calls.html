@@ -70,6 +70,11 @@ const ST = { pending: 'Not called', noanswer: 'No answer', coming: 'Coming', may
 const COL = { coming: '#22C55E', maybe: '#F59E0B', notcoming: '#EF4444', noanswer: '#64748B' };
 let CODE = '', ME = '', D = null, F = 'all', Q = '';
 try { CODE = localStorage.getItem('callCode') || ''; ME = localStorage.getItem('callBy') || ''; } catch (e) {}
+// Core Committee watch view: the admin password is handed over once from the Admin page and kept only for this tab,
+// never in the address bar, browser history or saved logins
+try { const w = sessionStorage.getItem('watchCode'); if (w) { CODE = w; ME = 'Admin'; } } catch (e) {}
+if (new URLSearchParams(location.search).get('watch')) { try { const k = localStorage.getItem('watchKey'); localStorage.removeItem('watchKey');
+  if (k) { CODE = k; ME = 'Admin'; sessionStorage.setItem('watchCode', k); } } catch (e) {} history.replaceState(null, '', '/calls'); }
 // personal invite link: /calls?code=XXXX&me=Naveen opens the list straight away
 (() => { const q = new URLSearchParams(location.search); if (q.get('p')) { CODE = q.get('p'); ME = q.get('u') || ME;
   try { localStorage.setItem('callCode', CODE); localStorage.setItem('callBy', ME); } catch (e) {} history.replaceState(null, '', '/calls'); } })();
@@ -102,7 +107,7 @@ function paint() {
   const pill = (k, l, n) => `<button class="${F === k ? 'on' : ''}" data-f="${k}">${l} ${n}</button>`;
   const W = ME === 'Admin';
   document.body.classList.toggle('watch', W);
-  $('app').innerHTML = `${W ? `<div class="card watchbar"><b>👁 Core Committee view</b> · read-only · refreshes every 10 seconds. The coordinator can't see that you're watching.
+  $('app').innerHTML = `${W ? `<div class="card watchbar"><div style="display:flex;justify-content:space-between;gap:8px"><b>👁 Core Committee view</b><a href="#" id="wclose" style="color:#FDE68A">Close</a></div>Read-only · refreshes every 10 seconds. Only someone with the admin password can open this view, and it closes when you close this tab.
     <div style="margin-top:8px">${(D.users || []).map(u => `<span class="wp">${esc(u.name)}: ${u.lastSeen ? 'active ' + ago(u.lastSeen) : 'not opened yet'}</span>`).join(' ')}</div>
     <div class="wlog">${(D.log || []).slice(0, 8).map(x => `<div><small>${ago(x.t)}</small> <b>${esc(x.by)}</b> ${esc(x.what)}${x.name ? ` · <b>${esc(x.name)}</b>` : ''}</div>`).join('') || '<div><small>No activity yet.</small></div>'}</div></div>` : ''}
   <div class="card">
@@ -147,7 +152,9 @@ function watchSeen() {
 function flushSeen() { const items = [...seenQ].map(k => { const [id, t] = k.split('|'); return { id, t: +t }; }); if (!items.length) return;
   seenQ.forEach(k => seenSent.add(k)); seenQ.clear();
   fetch('/api/calls/seen', { method: 'POST', headers: { 'content-type': 'application/json', 'x-call-user': ME, 'x-call-code': CODE }, body: JSON.stringify({ items }) }).catch(() => {}); }
-async function load() { try { D = await api(''); if (D.me && D.me !== 'Admin') { ME = D.me; try { localStorage.setItem('callBy', ME); } catch (e) {} } paint(); } catch (e) { if (e.message !== 'locked') toast(e.message); } }
+async function load() { try { D = await api('');
+  if (D.me === 'Admin') { ME = 'Admin'; try { if (localStorage.getItem('callCode') === CODE) { localStorage.removeItem('callCode'); localStorage.removeItem('callBy'); } sessionStorage.setItem('watchCode', CODE); } catch (e) {} }
+  if (D.me && D.me !== 'Admin') { ME = D.me; try { localStorage.setItem('callBy', ME); } catch (e) {} } paint(); } catch (e) { if (e.message !== 'locked') toast(e.message); } }
 document.addEventListener('submit', async e => {
   if (e.target.id === 'req') { e.preventDefault();
     try { const r = await fetch('/api/calls/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('rn').value, email: $('rp').value }) });
@@ -160,7 +167,8 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('click', async e => {
   const t = e.target;
-  if (t.id === 'out') { e.preventDefault(); CODE = ''; try { localStorage.removeItem('callCode'); } catch (err) {} showLock(); return; }
+  if (t.id === 'wclose') { e.preventDefault(); try { sessionStorage.removeItem('watchCode'); } catch (err) {} CODE = ''; window.close(); location.href = '/'; return; }
+  if (t.id === 'out') { e.preventDefault(); CODE = ''; try { sessionStorage.removeItem('watchCode'); } catch (err) {} try { localStorage.removeItem('callCode'); } catch (err) {} showLock(); return; }
   const f = t.closest('[data-f]'); if (f) { F = f.dataset.f; paint(); return; }
   if (t.id === 'add') { const names = $('names').value.split('\n').map(x => x.trim()).filter(Boolean); if (!names.length) return;
     try { D = { ...D, ...(await api('/members', { method: 'POST', body: { names, by: ME } })) }; D = await api(''); paint(); toast(`Added to the list`); } catch (err) { if (err.message !== 'locked') toast(err.message); } return; }

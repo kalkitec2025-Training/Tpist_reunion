@@ -597,7 +597,7 @@ document.addEventListener('click', run(async e => {
   if (t.closest('[data-cuadd]')) { const n = document.getElementById('cuName').value.trim(); if (!n) return; await api('/callusers', { method:'POST', json:{ name: n } }); toast('Login added'); return loadCallUsers(); }
   const cur = t.closest('[data-cureset]'); if (cur) { if (!confirm('Make a new password? The old link will stop working.')) return; await api(`/callusers/${cur.dataset.cureset}/reset`, { method:'POST', json:{} }); return loadCallUsers(); }
   const cud = t.closest('[data-cudel]'); if (cud) { if (!confirm('Remove this login?')) return; await api(`/callusers/${cud.dataset.cudel}`, { method:'DELETE' }); return loadCallUsers(); }
-  if (t.closest('[data-watch]')) { e.preventDefault(); window.open('/calls?u=Admin&p=' + encodeURIComponent(PW), '_blank'); return; }
+  if (t.closest('[data-watch]')) { e.preventDefault(); try { localStorage.setItem('watchKey', PW); } catch (err) {} window.open('/calls?watch=1', '_blank'); return; }
   if (t.closest('[data-savefrz]')) { await api('/settings', { method:'PUT', json:{ frozen: document.getElementById('frz').checked } }); toast('Saved'); return load(); }
   const cmv = t.closest('[data-cmmv],[data-cmdel]'); if (cmv) { e.preventDefault(); const mv = 'cmmv' in cmv.dataset, id = mv ? cmv.dataset.cmmv : cmv.dataset.cmdel;
     if (!confirm(mv ? 'Move this reply to Radhika (it will show as from Radhika)?' : 'Delete this reply?')) return;
