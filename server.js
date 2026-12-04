@@ -707,7 +707,11 @@ app.post('/api/calls/coordinate', (req, res) => {
 });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
 app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(callSummary()); });
-app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); res.json({ me: req.caller, summary: callSummary(), members: callDb().members }); });
+// what coordinators do on the calling list, so the Core Committee can follow along
+const callLog = (by, name, what) => { if (by === 'Admin') return; const L = (db.callLog ||= []); L.push({ t: Date.now(), by, name, what: String(what).slice(0, 220) }); if (L.length > 500) L.splice(0, L.length - 500); };
+app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store');
+  if (req.caller !== 'Admin') { const L = db.callLog || [], last = L.filter(x => x.by === req.caller && x.name === '').pop(); if (!last || Date.now() - last.t > 10 * 60000) { callLog(req.caller, '', 'opened the calling list'); saveDb(); } }
+  res.json({ me: req.caller, summary: callSummary(), members: callDb().members, ...(req.caller === 'Admin' ? { log: (db.callLog || []).slice(-30).reverse(), users: callUsers().map(u => ({ name: u.name, lastSeen: u.lastSeen })) } : {}) }); });
 app.post('/api/calls/members', (req, res) => {
   if (!callAuth(req, res)) return;
   const C = callDb(), by = req.caller;
@@ -737,6 +741,8 @@ app.post('/api/calls/:id', (req, res) => {
   if (typeof req.body.note === 'string') m.note = str(req.body.note, 200);
   if (typeof req.body.phone === 'string') m.phone = str(req.body.phone, 20);
   if (typeof req.body.count === 'number') m.count = Math.max(1, Math.min(20, Math.round(req.body.count)));
+  const SN = { coming: 'Coming', maybe: 'Maybe', notcoming: 'Not coming', noanswer: 'No answer', pending: 'Not called' }, b = req.body;
+  callLog(req.caller, m.name, CALL_STATUS.includes(b.status) ? `marked ${SN[b.status] || b.status}` : typeof b.count === 'number' ? `set people coming to ${m.count}` : typeof b.note === 'string' ? `wrote a note: "${m.note}"` : typeof b.phone === 'string' ? 'added a phone number' : 'updated');
   m.by = req.caller; m.updatedAt = Date.now(); saveDb();
   res.json({ summary: callSummary(), member: m });
 });
@@ -745,7 +751,7 @@ app.post('/api/calls/:id/message', (req, res) => {
   if (!callAuth(req, res)) return;
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
   const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a message' });
-  (m.msgs ||= []).push({ text, by: req.caller, t: Date.now(), from: 'me' }); m.updatedAt = Date.now(); m.unreadAdmin = (m.unreadAdmin || 0) + 1; saveDb();
+  (m.msgs ||= []).push({ text, by: req.caller, t: Date.now(), from: 'me' }); callLog(req.caller, m.name, `sent a message: "${text}"`); m.updatedAt = Date.now(); m.unreadAdmin = (m.unreadAdmin || 0) + 1; saveDb();
   res.json({ summary: callSummary(), member: m });
 });
 app.delete('/api/calls/:id', (req, res) => {
@@ -1300,6 +1306,7 @@ A.get('/state', (req, res) => {
     monthPoll: monthPoll(null),
     callRequests: (db.callRequests || []).slice().reverse(),
     coordAnswers: (db.coordAnswers || []).slice().reverse(),
+    callLog: (db.callLog || []).slice(-60).reverse(),
     accountList: Object.values(db.users).map(u => {
       const r = Object.values(db.rsvps).find(x => x.voterId === 'u:' + u.id);
       return { id: u.id, hidden: !!u.hidden, approval: u.approval || 'approved', blockedUntil: u.blockedUntil && u.blockedUntil > Date.now() ? u.blockedUntil : null, name: u.name || '', email: u.email || '', picture: u.picture || '', createdAt: u.createdAt, lastSeen: u.lastSeen || u.createdAt, registered: !!r, rsvpName: r ? r.name : '', chat: !!(db.chat.users[u.id] && db.chat.users[u.id].consentAt) };

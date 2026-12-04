@@ -17,6 +17,9 @@
   .mark { width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); display:grid; place-items:center; font-weight:800; }
   .top b { display:block; font-size:16px; } .top small { color:#A7B1C2; font-size:12.5px; }
   .top a { margin-left:auto; color:#5EEAD4; font-size:13px; text-decoration:none; }
+  .watchbar { border-color:rgba(250,204,21,.55); background:rgba(66,52,10,.75); font-size:14px; color:#FEF3C7; } .wp { display:inline-block; font-size:12px; padding:3px 8px; border-radius:99px; background:rgba(255,255,255,.12); margin:2px 4px 2px 0; }
+  .wlog { margin-top:8px; font-size:13px; line-height:1.7; } .wlog small { color:#FCD34D; display:inline-block; min-width:74px; }
+  body.watch #list button, body.watch #list input, body.watch #add, body.watch .pin button { pointer-events:none; opacity:.75; } body.watch #list input { opacity:1; }
   .card { margin-top:14px; padding:16px; border-radius:18px; background:rgba(15,23,42,.72); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,.12); }
   h1 { margin:0; font-size:22px; } .hint { color:#A7B1C2; font-size:13.5px; line-height:1.5; margin:6px 0 0; }
   input, textarea, select { width:100%; font:inherit; font-size:15px; color:#F3F4F6; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:12px; padding:11px 12px; }
@@ -91,12 +94,17 @@ function showLock(err) {
     <label for="rp">Email ID</label><input id="rp" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="yourname@gmail.com">
     <div class="row" style="margin-top:14px"><button class="btn g">Send my login</button></div></form></div>`;
 }
+const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' hr ago' : new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
 function paint() {
   const S = D.summary, M = D.members.filter(m => !m.pinned), PIN = D.members.filter(m => m.pinned), t = S.target || 1;
   const list = M.filter(m => (F === 'all' || m.status === F) && (!Q || (m.name + ' ' + (m.phone || '')).toLowerCase().includes(Q)));
   const seg = (n, c) => n ? `<span style="width:${n / t * 100}%;background:${c}"></span>` : '';
   const pill = (k, l, n) => `<button class="${F === k ? 'on' : ''}" data-f="${k}">${l} ${n}</button>`;
-  $('app').innerHTML = `
+  const W = ME === 'Admin';
+  document.body.classList.toggle('watch', W);
+  $('app').innerHTML = `${W ? `<div class="card watchbar"><b>👁 Core Committee view</b> · read-only · refreshes every 10 seconds. The coordinator can't see that you're watching.
+    <div style="margin-top:8px">${(D.users || []).map(u => `<span class="wp">${esc(u.name)}: ${u.lastSeen ? 'active ' + ago(u.lastSeen) : 'not opened yet'}</span>`).join(' ')}</div>
+    <div class="wlog">${(D.log || []).slice(0, 8).map(x => `<div><small>${ago(x.t)}</small> <b>${esc(x.by)}</b> ${esc(x.what)}${x.name ? ` · <b>${esc(x.name)}</b>` : ''}</div>`).join('') || '<div><small>No activity yet.</small></div>'}</div></div>` : ''}
   <div class="card">
     <div class="prog"><span>Called <b>${S.called}</b> of <b>${S.target}</b> batchmates</span><span>Hi, ${esc(ME)} · <a href="#" id="out" style="color:#94A3B8">sign out</a></span></div>
     <div class="bar">${seg(S.coming, COL.coming)}${seg(S.maybe, COL.maybe)}${seg(S.notcoming, COL.notcoming)}${seg(S.noanswer, COL.noanswer)}</div>
@@ -176,7 +184,7 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { Q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; paint(); const q = $('q'); q.focus(); q.setSelectionRange(pos, pos); } });
 if (CODE && ME) load(); else showLock();
-setInterval(() => { if (CODE && D && document.activeElement && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) load(); }, 30000);
+setInterval(() => { if (CODE && D && (ME === 'Admin' || (document.activeElement && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)))) load(); }, 10000);
 </script>
 </body>
 </html>

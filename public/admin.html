@@ -165,6 +165,7 @@ async function loadAdminImgs() {
 // ------------------------------------------------------------ overview
 function msgsTab() {
   return `<section class="card"><h2>Calling list messages</h2>
+    <div class="row" style="margin:6px 0 10px"><a class="btn p" href="#" data-watch>👁 Watch the calling list live</a></div>
     <div id="lastOpen" style="margin:4px 0 8px">Loading…</div>
     <p class="hint">Messages the program coordinator sent from the calling list. Your reply shows in his list as from that batchmate. Under each reply you'll see <b style="color:#2563EB">✓✓ Seen</b> once it has been on his screen, or <span style="color:#9CA3AF">✓ Not seen yet</span>.</p>
     <div id="cmBox">Loading…</div></section>`;
@@ -181,6 +182,8 @@ async function loadTrack() {
       <div class="kpi"><b>${s.people}</b><span>People coming (incl. family)</span></div><div class="kpi"><b>${s.maybe}</b><span>Maybe</span></div>
       <div class="kpi"><b>${s.notcoming}</b><span>Not coming</span></div><div class="kpi"><b>${s.noanswer}</b><span>No answer</span></div></div>
       <div style="margin-top:10px">${d.users.map(u => `<span class="pill ${u.lastSeen ? 'g' : ''}">${esc(u.name)}: ${u.lastSeen ? 'last opened ' + when(u.lastSeen) : 'not opened yet'}</span>`).join(' ')}</div></section>
+    <section class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h2>Live activity</h2><a class="btn s p" href="#" data-watch>👁 Watch live</a></div>
+      ${(S.callLog || []).slice(0, 25).map(x => `<div class="row" style="gap:10px;padding:6px 0;border-bottom:1px solid #EEF0F4;font-size:14px;flex-wrap:nowrap;align-items:flex-start"><span class="sub" style="width:150px;flex:none">${when(x.t)}</span><span><b>${esc(x.by)}</b> ${esc(x.what)}${x.name ? ` · <b>${esc(x.name)}</b>` : ''}</span></div>`).join('') || '<p class="hint">Nothing yet. Every call he marks, note he writes and message he sends will show here.</p>'}</section>
     <section class="card" style="margin-top:16px"><h2>Messages sent by the coordinator, per day</h2>
       ${days.length ? days.map(([k, n]) => `<div class="row" style="gap:10px;margin-top:6px"><span style="width:70px;font-size:13px">${k}</span><div style="flex:1;background:#F3F4F6;border-radius:6px"><div style="width:${n / mx * 100}%;background:#2563EB;color:#fff;font-size:12px;padding:3px 6px;border-radius:6px;min-width:22px">${n}</div></div></div>`).join('') : '<p class="hint">No messages sent yet.</p>'}</section>
     <section class="card" style="margin-top:16px"><h2>Calls marked (${done.length})</h2>
@@ -594,6 +597,7 @@ document.addEventListener('click', run(async e => {
   if (t.closest('[data-cuadd]')) { const n = document.getElementById('cuName').value.trim(); if (!n) return; await api('/callusers', { method:'POST', json:{ name: n } }); toast('Login added'); return loadCallUsers(); }
   const cur = t.closest('[data-cureset]'); if (cur) { if (!confirm('Make a new password? The old link will stop working.')) return; await api(`/callusers/${cur.dataset.cureset}/reset`, { method:'POST', json:{} }); return loadCallUsers(); }
   const cud = t.closest('[data-cudel]'); if (cud) { if (!confirm('Remove this login?')) return; await api(`/callusers/${cud.dataset.cudel}`, { method:'DELETE' }); return loadCallUsers(); }
+  if (t.closest('[data-watch]')) { e.preventDefault(); window.open('/calls?u=Admin&p=' + encodeURIComponent(PW), '_blank'); return; }
   if (t.closest('[data-savefrz]')) { await api('/settings', { method:'PUT', json:{ frozen: document.getElementById('frz').checked } }); toast('Saved'); return load(); }
   const cmv = t.closest('[data-cmmv],[data-cmdel]'); if (cmv) { e.preventDefault(); const mv = 'cmmv' in cmv.dataset, id = mv ? cmv.dataset.cmmv : cmv.dataset.cmdel;
     if (!confirm(mv ? 'Move this reply to Radhika (it will show as from Radhika)?' : 'Delete this reply?')) return;
