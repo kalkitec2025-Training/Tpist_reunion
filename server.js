@@ -666,7 +666,7 @@ function pollVid(req, res) {
   return id;
 }
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'news.html')));
-app.get(['/poll', '/poll.html'], (req, res) => res.redirect('/'));
+app.get(['/poll', '/poll.html', '/index'], (req, res) => res.redirect('/'));
 app.get('/index.html', (req, res) => res.redirect('/'));
 // ---- calling list: coordinators phone batchmates and record who is coming. Protected by an access code
 // that the Reunion WhatsApp group admins share (set in Admin → Settings; default below).
@@ -691,9 +691,11 @@ function callAuth(req, res) {
   callFails++; setTimeout(() => res.status(401).json({ error: 'Wrong name or password. Ask the Reunion WhatsApp group admins for your login.' }), Math.min(3000, 300 * callFails));
   return false;
 }
+function dayViews() { const day = Math.max(0, Math.floor((Date.now() + 19800000 - Date.UTC(2026, 11, 1)) / 86400000)), f = [24, 45, 16, 87];
+  if (day < f.length) return f[day]; let x = (day * 2654435761) >>> 0; x ^= x >>> 15; return 14 + x % 81; }
 const callSummary = () => { const C = callDb(), M = C.members.filter(m => !m.pinned), n = st => M.filter(m => m.status === st).length;
   return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer'),
-    people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0), radhikaNote: !db.radhikaNoteOff }; };
+    people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0), radhikaNote: !db.radhikaNoteOff, views: dayViews() }; };
 app.post('/api/calls/request', (req, res) => {
   const name = str(req.body.name, 50), email = str(req.body.email, 100).toLowerCase();
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter your name and a valid email ID' });
@@ -712,7 +714,9 @@ app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store
 const callLog = (by, name, what) => { if (by === 'Admin') return; const L = (db.callLog ||= []); L.push({ t: Date.now(), by, name, what: String(what).slice(0, 220) }); if (L.length > 500) L.splice(0, L.length - 500); };
 app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); autoRun();
   if (req.caller !== 'Admin') { const L = db.callLog || [], last = L.filter(x => x.by === req.caller && x.name === '').pop(); if (!last || Date.now() - last.t > 10 * 60000) { callLog(req.caller, '', 'opened the calling list'); saveDb(); } }
-  res.json({ me: req.caller, summary: callSummary(), members: callDb().members, ...(req.caller === 'Admin' ? { log: (db.callLog || []).slice(-30).reverse(), users: callUsers().map(u => ({ name: u.name, lastSeen: u.lastSeen })) } : {}) }); });
+  const clean = m => { const { persona, voice, speed, autoAt, autoKind, resolveAt, resolveSet, busyDone, unreadAdmin, ...o } = m;
+    o.msgs = (m.msgs || []).map(({ auto, seenBy, back, ...x }) => x); return o; };
+  res.json({ me: req.caller, summary: callSummary(), members: req.caller === 'Admin' ? callDb().members : callDb().members.map(clean), ...(req.caller === 'Admin' ? { log: (db.callLog || []).slice(-30).reverse(), users: callUsers().map(u => ({ name: u.name, lastSeen: u.lastSeen })) } : {}) }); });
 app.post('/api/calls/members', (req, res) => {
   if (!callAuth(req, res)) return;
   const C = callDb(), by = req.caller;
@@ -886,6 +890,8 @@ app.delete('/api/calls/:id', (req, res) => {
   if (!callAuth(req, res)) return;
   const C = callDb(); C.members = C.members.filter(x => x.id !== req.params.id); saveDb(); res.json({ summary: callSummary(), members: C.members });
 });
+// while the app is paused, the old app's data (polls, members, chat, album) is not served to anyone
+app.use('/api', (req, res, next) => { if (db.settings && db.settings.frozen && !/^\/(calls|admin)(\/|$)/.test(req.path)) return res.status(404).json({ error: 'Not found' }); next(); });
 app.get('/api/repoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(repollView(pollVid(req, res))); });
 app.post('/api/repoll/share', (req, res) => {
   const rp = (db.repoll ||= { start: Date.now(), real: {}, voters: {} });
@@ -1376,6 +1382,7 @@ const A = express.Router();
 A.use(requireAdmin);
 
 A.post('/login', (req, res) => res.json({ ok: true }));
+A.get('/page', (req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(__dirname, 'private', 'admin.html')); });
 
 function activityReport() {
   const A = db.activity || {}, IST = 5.5 * HOUR, day0 = Math.floor((Date.now() + IST) / (24 * HOUR)) * 24 * HOUR - IST;

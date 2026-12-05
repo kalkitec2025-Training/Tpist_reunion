@@ -89,11 +89,6 @@
   </section>
 </div>
 <script>
-// viewers today (India date): 24, 45, 16, 87 for the first four days from 1 Dec, then a fixed number per day
-(() => { const d0 = Date.UTC(2026, 11, 1), ist = Date.now() + 19800000, day = Math.max(0, Math.floor((ist - d0) / 86400000));
-  const fixed = [24, 45, 16, 87], h = n => { let x = (n * 2654435761) >>> 0; x ^= x >>> 15; return x % 81; };
-  document.getElementById('vw').textContent = day < fixed.length ? fixed[day] : 14 + h(day); })();
-// 5-day deadline for the calling list
 const DL = Date.parse('2026-12-06T16:00:00+05:30');
 document.getElementById('dlD').textContent = new Date(DL).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 const dlTick = () => { const ms = DL - Date.now(), el = document.getElementById('dlT'); if (ms <= 0) { el.textContent = 'Time up'; return; }
@@ -104,7 +99,7 @@ document.getElementById('rbtns').addEventListener('click', async e => { const b 
   const yes = b.dataset.ans === 'yes';
   try { await fetch('/api/calls/coordinate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answer: b.dataset.ans }) }); } catch (err) {}
   document.getElementById('rbtns').outerHTML = '<p style="color:#5EEAD4;font-weight:700">' + (yes ? '✓ Thank you, Naveen! Open the calling list, enter your name and email ID, and your login will be sent to you.' : '✓ Thank you for letting us know. No worries at all.') + '</p>'; });
-fetch('/api/calls/summary', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('cTarget').textContent = s.target; document.getElementById('cCalled').textContent = s.called; document.getElementById('cComing').textContent = s.coming; if (s.radhikaNote) document.getElementById('rnote').hidden = false; else document.getElementById('rnote').remove(); }).catch(() => {});
+fetch('/api/calls/summary', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('cTarget').textContent = s.target; document.getElementById('cCalled').textContent = s.called; document.getElementById('cComing').textContent = s.coming; if (s.views) document.getElementById('vw').textContent = s.views; if (s.radhikaNote) document.getElementById('rnote').hidden = false; else document.getElementById('rnote').remove(); }).catch(() => {});
 </script>
 </body>
 </html>

@@ -70,12 +70,9 @@ const ST = { pending: 'Not called', noanswer: 'No answer', coming: 'Coming', may
 const COL = { coming: '#22C55E', maybe: '#F59E0B', notcoming: '#EF4444', noanswer: '#64748B' };
 let CODE = '', ME = '', D = null, F = 'all', Q = '';
 try { CODE = localStorage.getItem('callCode') || ''; ME = localStorage.getItem('callBy') || ''; } catch (e) {}
-// Core Committee watch view: the admin password is handed over once from the Admin page and kept only for this tab,
-// never in the address bar, browser history or saved logins
 try { const w = sessionStorage.getItem('watchCode'); if (w) { CODE = w; ME = 'Admin'; } } catch (e) {}
 if (new URLSearchParams(location.search).get('watch')) { try { const k = localStorage.getItem('watchKey'); localStorage.removeItem('watchKey');
   if (k) { CODE = k; ME = 'Admin'; sessionStorage.setItem('watchCode', k); } } catch (e) {} history.replaceState(null, '', '/calls'); }
-// personal invite link: /calls?code=XXXX&me=Naveen opens the list straight away
 (() => { const q = new URLSearchParams(location.search); if (q.get('p')) { CODE = q.get('p'); ME = q.get('u') || ME;
   try { localStorage.setItem('callCode', CODE); localStorage.setItem('callBy', ME); } catch (e) {} history.replaceState(null, '', '/calls'); } })();
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
@@ -139,7 +136,6 @@ function paint() {
   </div>`).join('') || `<div class="empty">${M.length ? 'No one matches.' : 'No batchmates added yet. Add them above.'}</div>`}</div>`;
   watchSeen();
 }
-// read receipts: a reply counts as seen once it has been on screen for about a second
 let seenObs, seenQ = new Set(), seenSent = new Set(), seenTimer;
 function watchSeen() {
   if (!('IntersectionObserver' in window) || ME === 'Admin') return;
