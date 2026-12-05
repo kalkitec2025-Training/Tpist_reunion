@@ -867,6 +867,10 @@ function applySpread2() { const C = callDb(); if (C.spread2) return; const now =
   for (const m of C.members) { const L = m.msgs || []; if (!L.some(x => x.back)) continue; m.msgs = L.filter(x => !x.back); const last = m.msgs[m.msgs.length - 1]; if (last && last.from === 'me') { delete m.autoAt; autoSchedule(m); } }
   for (const m of C.members) if (m.msgs) m.msgs.sort((a, b) => a.t - b.t);
   C.spread2 = 1; saveDb(); console.log('spread2: re-timed', moved, 'taken back', back); }
+// one-time (5 Dec): Radhika asks for a status update now, replacing the Sunday 10:30 am message
+function applyRadhikaNow() { const C = callDb(); if (C.sched2) return; (C.scheduled ||= []).forEach(r => { if (!r.done) { r.done = true; r.cancelled = true; } });
+  C.scheduled.push({ id: newId(), at: Date.now(), text: 'Hi Naveen, hope you are doing well! Just checking in on the calls. How is it going so far? Could you share a quick update: how many batchmates you have reached, and how many are coming, including families? It will help us plan with Radisson Blu. Thanks a lot for all your effort! 🙏' });
+  C.sched2 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -1986,7 +1990,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
