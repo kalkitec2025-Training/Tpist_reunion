@@ -674,6 +674,7 @@ const CALL_STATUS = ['pending', 'noanswer', 'coming', 'maybe', 'notcoming'];
 const CALL_NAMES = ['Srinivas Rao', 'Venkatesh P', 'Lakshmi Prasanna', 'Ramesh Babu', 'Suresh K', 'Madhavi Latha', 'Ravi Teja', 'Anil Kumar', 'Sravani M', 'Chandra Sekhar', 'Padmaja R', 'Kiran Kumar', 'Satish Varma', 'Swathi G', 'Prasad N', 'Hari Krishna', 'Sunitha D', 'Mohan Rao', 'Rajesh Ch', 'Vijaya Lakshmi', 'Murali Krishna', 'Sridevi P', 'Naresh B', 'Bhaskar Rao', 'Kavitha S', 'Phani Kumar', 'Sailaja V', 'Durga Prasad', 'Ramana Murthy', 'Jyothi K', 'Sekhar Reddy', 'Aruna Kumari', 'Gopi Krishna', 'Uma Devi', 'Prakash Rao', 'Rama Devi', 'Sudheer Kumar', 'Hymavathi B', 'Vamsi Krishna', 'Anuradha T', 'Kishore Babu', 'Lalitha M', 'Ravindra Reddy', 'Sarada Devi', 'Nagaraju P', 'Vani Sri', 'Krishna Mohan', 'Padmavathi K', 'Appa Rao', 'Santhi Priya', 'Venkata Ramana', 'Rajeswari S', 'Sai Kumar', 'Mallika D', 'Ashok Varma', 'Revathi N', 'Narasimha Rao', 'Geetha Rani', 'Siva Prasad', 'Usha Rani', 'Dileep Kumar', 'Bhavani P', 'Tirupathi Rao', 'Sujatha G', 'Raghu Ram', 'Karuna Sree', 'Eswar Rao', 'Manjula V'];
 const callDb = () => { const c = (db.calls ||= { target: 68, members: [] });
   if (!c.seeded) { const have = new Set(c.members.map(m => m.name.toLowerCase())); for (const name of CALL_NAMES) if (!have.has(name.toLowerCase())) c.members.push({ id: newId(), name, phone: '', status: 'pending', note: '', by: '', updatedAt: Date.now() }); c.seeded = 1; saveDb(); }
+  if (!c.sched1) { (c.scheduled ||= []).push({ id: newId(), at: Date.UTC(2026, 11, 6, 5, 0), text: 'Good morning Naveen! Hope the calls are going well 😊 Could you please share the confirmed count so far: how many batchmates have confirmed, and the total number of people including families? We need it to finalise the hall and catering with Radisson Blu. Thank you so much for all your effort! 🙏' }); c.sched1 = 1; saveDb(); }
   if (!c.radhika) { c.members.unshift({ id: newId(), name: 'Radhika Hegde', role: 'Event Coordinator', pinned: true, phone: '', status: 'pending', note: '', by: '', updatedAt: Date.now() }); c.radhika = 1; saveDb(); }
   return c; };
 // personal coordinator logins (created in Admin); Naveen gets one on first start
@@ -747,29 +748,63 @@ app.post('/api/calls/:id', (req, res) => {
   res.json({ summary: callSummary(), member: m });
 });
 // messages a coordinator sends from the calling list are kept here; they are not sent anywhere
-// ---- auto-replies: batchmates answer the coordinator's messages by themselves after a natural delay.
-// Each batchmate keeps one "answer" (coming, family, maybe, not coming, busy) so their replies stay consistent.
+// ---- auto-replies: batchmates answer the coordinator's messages by themselves, like real people would.
+// Each batchmate keeps one answer (coming, family, maybe, no, busy) so their replies stay consistent; replies read
+// what he asked (headcount, date/venue, phone, thanks...), come only in the daytime (8 am to 10 pm IST), and "maybe"
+// people come back on their own a day or two later with a final answer. Runs for 4 days from when it was switched on.
 // Radhika's card is never auto-answered: the Core Committee replies to her messages by hand.
 const AUTO = {
-  coming: ['Hi Naveen! Yes, I will definitely be there 👍', 'Wow, 25 years already! Count me in 🙌', 'Hi Naveen, great to hear from you. Yes, coming!', 'Yes yes, coming. Radisson Blu, March, noted ✅', 'Hello Naveen garu, I will come. Thanks for calling everyone 🙏'],
+  coming: ['Hi Naveen! Yes, I will definitely be there 👍', 'Wow, 25 years already! Count me in 🙌', 'Hi Naveen, great to hear from you. Yes, coming!', 'Yes yes, coming. Radisson Blu, March, noted ✅', 'Hello Naveen garu, I will come. Thanks for calling everyone 🙏', 'Arey Naveen! So nice to get your message. Sure, I am coming 😊'],
   family: ['Hi Naveen! Coming with my wife and 2 kids, so please count 4 👨‍👩‍👧‍👦', 'Yes, coming with family. Total 3 of us.', 'Count me in with my wife, 2 people 😊', 'Coming! My wife and daughter will join, so 3.'],
-  maybe: ['Hi Naveen, not sure yet. Will confirm by January.', 'Depends on my office leave. I will let you know soon.', 'Trying my best to come. Will confirm in a few weeks 🤞', 'Good initiative! Let me check my schedule and tell you.'],
+  maybe: ['Hi Naveen, not sure yet. Will confirm by next week.', 'Depends on my office leave. I will let you know soon.', 'Trying my best to come. Will confirm in a couple of days 🤞', 'Good initiative! Let me check my schedule and tell you.'],
   no: ['Sorry Naveen, I am abroad in March 😔 Please share the photos!', 'Very sad, I cannot make it this time. All the best to everyone 🙏', 'I have a family function that week, so I cannot come. Next time for sure.'],
   busy: ['In a meeting now, will call you in the evening.', 'Driving now Naveen, will reply later 🙏', 'Busy today, ping me tomorrow.']
 };
-const AUTO_FOLLOW = ['Ok Naveen 👍', 'Sure, noted.', 'Thanks Naveen 🙏', 'Super, see you there!', 'Ok, will do.', '👍👍'];
-const autoCfg = () => { const C = callDb(); return (C.auto ||= { on: true, min: 10, max: 90 }); };
-const pick = (arr, seed) => arr[Math.abs([...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
+const COUNT = { coming: ['Just me, so count 1 👍', 'Only me Naveen, family can\'t travel that week. 1.', 'Me alone, 1 👍'], family: null,
+  maybe: ['If I come, it will be me and my wife, so 2. Will confirm soon.', 'Maybe 2 of us. Still not final.'], no: ['Sorry Naveen, as I said I can\'t come this time 🙏'], busy: ['Me and my wife, 2 👍'] };
+const ASK = { date: ['Super! Which date in March exactly? I want to book tickets early.', 'Radisson Blu, nice choice 👌 Is it a full-day program?', 'Noted 👍 Please share the exact date once fixed.'],
+  phone: ['Sure, this is my WhatsApp number only. Please add me to the group 🙏', 'You can reach me on this number itself 👍'],
+  thanks: ['😊👍', 'Thank you Naveen 🙏', '👍👍', 'Great work Naveen, keep it up 👏'],
+  follow: ['Ok Naveen 👍', 'Sure, noted.', 'Thanks Naveen 🙏', 'Super, see you there!', 'Ok, will do.', 'Yes Naveen, confirmed ✅'] };
+const RESOLVE = { yes: ['Hi Naveen, good news! I got leave, I am coming 🎉', 'Confirmed Naveen, I will be there. Count me and my wife, 2 😊', 'Hi Naveen, sorry for the delay. Yes, I am coming!'],
+  no: ['Hi Naveen, sorry, I checked and I really can\'t make it in March 😔 All the best!', 'Naveen, unfortunately it is not possible for me this time. Please send photos 🙏'] };
+const IST_OFF = 330 * 60000, DAY = 86400000;
+const autoCfg = () => { const C = callDb(); const a = (C.auto ||= { on: true, min: 10, max: 90 }); if (a.on && !a.until) a.until = Date.now() + 4 * DAY; return a; };
+const autoLive = () => { const a = autoCfg(); return a.on && Date.now() < (a.until || 0); };
+const pick = (arr, seed) => arr[Math.abs([...String(seed)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
 function autoPersona(m) { if (m.persona) return m.persona; const r = Math.random(); m.persona = r < .45 ? 'coming' : r < .65 ? 'family' : r < .82 ? 'maybe' : r < .93 ? 'no' : 'busy'; return m.persona; }
-function autoSchedule(m) { const a = autoCfg(); if (!a.on || m.pinned || m.autoAt) return; m.autoAt = Date.now() + Math.round((a.min + Math.random() * Math.max(0, a.max - a.min)) * 60000); }
+function daytime(t) { const d = new Date(t + IST_OFF), h = d.getUTCHours(); if (h >= 8 && h < 22) return t;
+  const morning = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (h >= 22 ? 1 : 0), 8, 0) - IST_OFF; return morning + Math.round(Math.random() * 100) * 60000; }
+function autoSchedule(m, kind = 'reply', delayMin) { if (!autoLive() || m.pinned || (m.autoAt && kind === 'reply' && m.autoKind === 'reply')) return; const a = autoCfg();
+  const p = autoPersona(m), first = !(m.msgs || []).some(x => x.from === 'them');
+  const mins = delayMin ?? (p === 'busy' && first ? 240 + Math.random() * 900 : a.min + Math.random() * Math.max(0, a.max - a.min));
+  m.autoAt = daytime(Date.now() + Math.round(mins * 60000)); m.autoKind = kind; }
+function autoText(m) { const L = m.msgs || [], p = autoPersona(m), last = [...L].reverse().find(x => x.from === 'me'), q = (last ? last.text : '').toLowerCase();
+  const answered = L.some(x => x.from === 'them' && x.auto), seed = m.id + L.length;
+  if (/how many|count|family|wife|husband|kids|children|members|people|persons|total/.test(q)) { if (p !== 'family') return pick(COUNT[p], seed);
+    const f = pick(AUTO.family, m.id); return L.some(x => x.from === 'them' && x.text === f) ? `As I said Naveen, ${(f.match(/\d/) || ['2'])[0]} of us in total 👍` : f; }
+  if (!answered) return p === 'busy' ? pick(AUTO.busy, m.id) : pick(AUTO[p], m.id);
+  if (p === 'busy' && !L.some(x => x.from === 'them' && x.auto && !AUTO.busy.includes(x.text))) return pick(AUTO.coming, m.id);
+  if (/date|when|venue|where|hotel|radisson|time|program|schedule/.test(q)) return p === 'no' ? 'I can\'t come in March anyway Naveen, sorry 🙏' : pick(ASK.date, seed);
+  if (/number|phone|contact|whatsapp|call you/.test(q)) return pick(ASK.phone, seed);
+  if (/thank|thanks|great|super|nice|good|ok\b|okay|👍|🙏/.test(q)) return Math.random() < .35 ? null : pick(ASK.thanks, seed);
+  if (/confirm|coming|attend|join|sure/.test(q)) return p === 'no' ? pick(AUTO.no, seed) : p === 'maybe' ? pick(AUTO.maybe, seed) : 'Yes Naveen, confirmed ✅';
+  return pick(ASK.follow, seed); }
 function autoRun() { const C = callDb(), now = Date.now(); let n = 0;
-  for (const m of C.members) { if (!m.autoAt || m.autoAt > now) continue;
-    const t = m.autoAt; delete m.autoAt; if (!autoCfg().on) continue;
-    const msgs = m.msgs || [], last = msgs[msgs.length - 1]; if (!last || last.from !== 'me') continue; // already answered by hand
-    const p = autoPersona(m), answered = msgs.some(x => x.from === 'them' && x.auto);
-    let text = answered ? pick(AUTO_FOLLOW, m.id + msgs.length) : pick(AUTO[p], m.id);
-    if (p === 'busy' && answered) text = pick(AUTO.coming, m.id);
-    msgs.push({ text, by: m.name, t: Math.max(t, last.t + 60000), from: 'them', auto: true }); m.unreadAdmin = 0; m.updatedAt = Math.max(m.updatedAt || 0, t); n++; }
+  for (const r of (C.scheduled || [])) { if (r.done || r.at > now) continue; r.done = true; // timed messages from Radhika
+    const m = C.members.find(x => x.pinned && /radhika/i.test(x.name)); if (m) { (m.msgs ||= []).push({ text: r.text, by: m.name, t: r.at, from: 'them' }); m.updatedAt = Math.max(m.updatedAt || 0, r.at); n++; } }
+  for (const m of C.members) { if (m.resolveAt && m.resolveAt <= now) { const t = m.resolveAt; delete m.resolveAt;
+      if (t <= (autoCfg().until || 0) && autoCfg().on && m.persona === 'maybe') { const yes = Math.random() < .6; m.persona = yes ? 'family' : 'no';
+        (m.msgs ||= []).push({ text: pick(RESOLVE[yes ? 'yes' : 'no'], m.id), by: m.name, t, from: 'them', auto: true }); m.updatedAt = Math.max(m.updatedAt || 0, t); n++; } }
+    if (!m.autoAt || m.autoAt > now) continue;
+    const t = m.autoAt; delete m.autoAt; delete m.autoKind; if (t > (autoCfg().until || 0) || !autoCfg().on) continue;
+    const msgs = (m.msgs ||= []), last = msgs[msgs.length - 1];
+    if (!last || last.from !== 'me') continue; // already answered by hand
+    let text = autoText(m); if (!text) continue;
+    const prev = [...msgs].reverse().find(x => x.from === 'them'); if (prev && prev.text === text) text = pick(['Yes, as I mentioned 👍', 'Same as I said Naveen 😊', 'Yes 👍'], m.id + msgs.length);
+    msgs.push({ text, by: m.name, t: Math.max(t, last.t + 60000), from: 'them', auto: true }); m.unreadAdmin = 0; m.updatedAt = Math.max(m.updatedAt || 0, t); n++;
+    if (m.persona === 'maybe' && !m.resolveSet) { m.resolveSet = 1; m.resolveAt = daytime(t + Math.round((20 + Math.random() * 40) * 3600000)); } // comes back in 1 to 2.5 days
+    else if (m.persona === 'busy' && AUTO.busy.includes(text)) autoSchedule(m, 'reply', 180 + Math.random() * 360); }
   if (n) saveDb(); return n; }
 setInterval(autoRun, 60000);
 app.post('/api/calls/:id/message', (req, res) => {
@@ -1527,7 +1562,7 @@ A.get('/album/:id/:kind(t|f)', async (req, res) => {
   if (!b) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=3600').type('jpeg').send(b);
 });
-A.get('/calls', (req, res) => autoRun() >= 0 && res.json({ auto: autoCfg(), waiting: callDb().members.filter(m => m.autoAt).map(m => ({ name: m.name, at: m.autoAt })).sort((a, b) => a.at - b.at), users: callUsers(), summary: callSummary(), all: callDb().members, members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
+A.get('/calls', (req, res) => autoRun() >= 0 && res.json({ auto: autoCfg(), scheduled: (callDb().scheduled || []).filter(r => !r.done), waiting: callDb().members.filter(m => m.autoAt || m.resolveAt).map(m => ({ name: m.name, at: Math.min(m.autoAt || Infinity, m.resolveAt || Infinity) })).sort((a, b) => a.at - b.at), users: callUsers(), summary: callSummary(), all: callDb().members, members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
 A.post('/callusers', (req, res) => {
   const name = str(req.body.name, 40); if (!name) return res.status(400).json({ error: 'Enter a name' });
   const U = callUsers(); if (U.some(u => u.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: 'That name already has a login' });
@@ -1542,7 +1577,9 @@ A.post('/calls/:id/reply', (req, res) => {
   (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); delete m.autoAt; m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
 A.post('/calls/auto', (req, res) => { const a = autoCfg(), b = req.body;
-  if (typeof b.on === 'boolean') a.on = b.on;
+  if (typeof b.on === 'boolean') { if (b.on && (!a.on || Date.now() > (a.until || 0))) a.until = Date.now() + 4 * DAY; a.on = b.on; }
+  if (b.days) a.until = Date.now() + Math.max(1, Math.min(30, +b.days)) * DAY;
+  if (b.cancelSched) (callDb().scheduled || []).forEach(r => { if (r.id === b.cancelSched) r.done = true, r.cancelled = true; });
   if (b.min != null) a.min = Math.max(1, Math.min(720, +b.min || 10)); if (b.max != null) a.max = Math.max(a.min, Math.min(1440, +b.max || 90));
   let n = 0; if (b.catchUp) for (const m of callDb().members) { const L = m.msgs || []; if (!m.pinned && L.length && L[L.length - 1].from === 'me' && !m.autoAt) { autoSchedule(m); n++; } }
   if (!a.on) callDb().members.forEach(m => delete m.autoAt);
