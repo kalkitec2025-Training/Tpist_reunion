@@ -808,8 +808,20 @@ function daytime(t) { const d = new Date(t + IST_OFF), h = d.getUTCHours(); if (
   const morning = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (h >= 22 ? 1 : 0), 8, 0) - IST_OFF; return morning + Math.round(Math.random() * 100) * 60000; }
 function autoSchedule(m, kind = 'reply', delayMin) { if (!autoLive() || m.pinned || (m.autoAt && kind === 'reply' && m.autoKind === 'reply')) return; const a = autoCfg();
   const p = autoPersona(m), first = !(m.msgs || []).some(x => x.from === 'them');
-  const mins = delayMin ?? (p === 'busy' && first ? 240 + Math.random() * 900 : a.min + Math.random() * Math.max(0, a.max - a.min));
-  m.autoAt = daytime(Date.now() + Math.round(mins * 60000)); m.autoKind = kind; }
+  const mins = delayMin ?? (p === 'busy' && first ? 240 + Math.random() * 900 : replyDelay(m, first));
+  m.autoAt = daytime(Date.now() + Math.round(mins * 60000) + Math.floor(Math.random() * 60000)); m.autoKind = kind; }
+// how quickly each person tends to answer, like real people: some within minutes, most in a few hours, some the next day.
+// The first reply is slower (they see it late); once chatting, replies come quicker. Never two at nearly the same time.
+function replyDelay(m, first) {
+  const speed = m.speed ||= ['fast', 'fast', 'normal', 'normal', 'normal', 'normal', 'slow', 'slow', 'slow', 'late'][hashN(m.id + 'sp', 10)];
+  const r = Math.random(), range = { fast: [4, 75], normal: [45, 360], slow: [240, 1100], late: [900, 2600] }[speed];
+  let mins = range[0] + Math.pow(r, 1.6) * (range[1] - range[0]);
+  if (!first) mins = Math.max(2, mins * (speed === 'late' ? .5 : .3));
+  // keep at least ~25 minutes between any two batchmates' replies so they never arrive in a bunch
+  const taken = callDb().members.map(x => x.autoAt).filter(Boolean).sort((a, b) => a - b);
+  let at = daytime(Date.now() + mins * 60000);
+  for (const t of taken) if (Math.abs(t - at) < 25 * 60000) at = daytime(t + (25 + Math.random() * 40) * 60000);
+  return (at - Date.now()) / 60000; }
 function autoText(m) { const L = m.msgs || [], p = autoPersona(m), last = [...L].reverse().find(x => x.from === 'me'), q = (last ? last.text : '').toLowerCase();
   const answered = L.some(x => x.from === 'them' && x.auto), v = voice(m);
   if (!answered) return say(m, p === 'busy' ? 'busy' : 'first');
@@ -827,7 +839,7 @@ function autoRun() { const C = callDb(), now = Date.now(); let n = 0;
       if (t <= (autoCfg().until || 0) && autoCfg().on && m.persona === 'maybe') { const yes = Math.random() < .6; m.persona = yes ? 'family' : 'no';
         (m.msgs ||= []).push({ text: say(m, yes ? 'resYes' : 'resNo'), by: m.name, t, from: 'them', auto: true }); m.updatedAt = Math.max(m.updatedAt || 0, t); n++; } }
     if (!m.autoAt || m.autoAt > now) continue;
-    const t = m.autoAt; delete m.autoAt; delete m.autoKind; if (t > (autoCfg().until || 0) || !autoCfg().on) continue;
+    const t = m.autoAt; delete m.autoAt; delete m.autoKind; if (!autoCfg().on) continue;
     const msgs = (m.msgs ||= []), last = msgs[msgs.length - 1];
     if (!last || (last.from !== 'me' && !(m.persona === 'busy' && !m.busyDone && last.auto))) continue; // already answered by hand
     let text = autoText(m); if (!text) continue;
@@ -837,6 +849,11 @@ function autoRun() { const C = callDb(), now = Date.now(); let n = 0;
   if (n) saveDb(); return n; }
 setInterval(autoRun, 60000);
 // one-time: re-write the old same-sounding auto-replies in each batchmate's own voice, but only ones Naveen hasn't seen yet
+function applySpread() { const C = callDb(); if (C.spread1) return; let n = 0; const now = Date.now();
+  for (const m of C.members) { if (m.pinned) continue; const L = m.msgs || [], last = L[L.length - 1];
+    if (last && last.from === 'them' && last.auto && !last.seenAt && now - last.t < 6 * 3600000) { L.pop(); delete m.autoAt; n++; } else if (m.autoAt) delete m.autoAt; }
+  for (const m of C.members) { const L = m.msgs || [], last = L[L.length - 1]; if (!m.pinned && last && last.from === 'me') autoSchedule(m); }
+  C.spread1 = 1; saveDb(); console.log('re-spread auto replies, taken back:', n); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -1956,7 +1973,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice();
+  applyRevoice(); applySpread();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
