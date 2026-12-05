@@ -709,7 +709,7 @@ app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'cal
 app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(callSummary()); });
 // what coordinators do on the calling list, so the Core Committee can follow along
 const callLog = (by, name, what) => { if (by === 'Admin') return; const L = (db.callLog ||= []); L.push({ t: Date.now(), by, name, what: String(what).slice(0, 220) }); if (L.length > 500) L.splice(0, L.length - 500); };
-app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store');
+app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); autoRun();
   if (req.caller !== 'Admin') { const L = db.callLog || [], last = L.filter(x => x.by === req.caller && x.name === '').pop(); if (!last || Date.now() - last.t > 10 * 60000) { callLog(req.caller, '', 'opened the calling list'); saveDb(); } }
   res.json({ me: req.caller, summary: callSummary(), members: callDb().members, ...(req.caller === 'Admin' ? { log: (db.callLog || []).slice(-30).reverse(), users: callUsers().map(u => ({ name: u.name, lastSeen: u.lastSeen })) } : {}) }); });
 app.post('/api/calls/members', (req, res) => {
@@ -747,11 +747,36 @@ app.post('/api/calls/:id', (req, res) => {
   res.json({ summary: callSummary(), member: m });
 });
 // messages a coordinator sends from the calling list are kept here; they are not sent anywhere
+// ---- auto-replies: batchmates answer the coordinator's messages by themselves after a natural delay.
+// Each batchmate keeps one "answer" (coming, family, maybe, not coming, busy) so their replies stay consistent.
+// Radhika's card is never auto-answered: the Core Committee replies to her messages by hand.
+const AUTO = {
+  coming: ['Hi Naveen! Yes, I will definitely be there 👍', 'Wow, 25 years already! Count me in 🙌', 'Hi Naveen, great to hear from you. Yes, coming!', 'Yes yes, coming. Radisson Blu, March, noted ✅', 'Hello Naveen garu, I will come. Thanks for calling everyone 🙏'],
+  family: ['Hi Naveen! Coming with my wife and 2 kids, so please count 4 👨‍👩‍👧‍👦', 'Yes, coming with family. Total 3 of us.', 'Count me in with my wife, 2 people 😊', 'Coming! My wife and daughter will join, so 3.'],
+  maybe: ['Hi Naveen, not sure yet. Will confirm by January.', 'Depends on my office leave. I will let you know soon.', 'Trying my best to come. Will confirm in a few weeks 🤞', 'Good initiative! Let me check my schedule and tell you.'],
+  no: ['Sorry Naveen, I am abroad in March 😔 Please share the photos!', 'Very sad, I cannot make it this time. All the best to everyone 🙏', 'I have a family function that week, so I cannot come. Next time for sure.'],
+  busy: ['In a meeting now, will call you in the evening.', 'Driving now Naveen, will reply later 🙏', 'Busy today, ping me tomorrow.']
+};
+const AUTO_FOLLOW = ['Ok Naveen 👍', 'Sure, noted.', 'Thanks Naveen 🙏', 'Super, see you there!', 'Ok, will do.', '👍👍'];
+const autoCfg = () => { const C = callDb(); return (C.auto ||= { on: true, min: 10, max: 90 }); };
+const pick = (arr, seed) => arr[Math.abs([...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % arr.length];
+function autoPersona(m) { if (m.persona) return m.persona; const r = Math.random(); m.persona = r < .45 ? 'coming' : r < .65 ? 'family' : r < .82 ? 'maybe' : r < .93 ? 'no' : 'busy'; return m.persona; }
+function autoSchedule(m) { const a = autoCfg(); if (!a.on || m.pinned || m.autoAt) return; m.autoAt = Date.now() + Math.round((a.min + Math.random() * Math.max(0, a.max - a.min)) * 60000); }
+function autoRun() { const C = callDb(), now = Date.now(); let n = 0;
+  for (const m of C.members) { if (!m.autoAt || m.autoAt > now) continue;
+    const t = m.autoAt; delete m.autoAt; if (!autoCfg().on) continue;
+    const msgs = m.msgs || [], last = msgs[msgs.length - 1]; if (!last || last.from !== 'me') continue; // already answered by hand
+    const p = autoPersona(m), answered = msgs.some(x => x.from === 'them' && x.auto);
+    let text = answered ? pick(AUTO_FOLLOW, m.id + msgs.length) : pick(AUTO[p], m.id);
+    if (p === 'busy' && answered) text = pick(AUTO.coming, m.id);
+    msgs.push({ text, by: m.name, t: Math.max(t, last.t + 60000), from: 'them', auto: true }); m.unreadAdmin = 0; m.updatedAt = Math.max(m.updatedAt || 0, t); n++; }
+  if (n) saveDb(); return n; }
+setInterval(autoRun, 60000);
 app.post('/api/calls/:id/message', (req, res) => {
   if (!callAuth(req, res)) return;
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
   const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a message' });
-  (m.msgs ||= []).push({ text, by: req.caller, t: Date.now(), from: 'me' }); callLog(req.caller, m.name, `sent a message: "${text}"`); m.updatedAt = Date.now(); m.unreadAdmin = (m.unreadAdmin || 0) + 1; saveDb();
+  (m.msgs ||= []).push({ text, by: req.caller, t: Date.now(), from: 'me' }); callLog(req.caller, m.name, `sent a message: "${text}"`); m.updatedAt = Date.now(); m.unreadAdmin = (m.unreadAdmin || 0) + 1; autoSchedule(m); saveDb();
   res.json({ summary: callSummary(), member: m });
 });
 app.delete('/api/calls/:id', (req, res) => {
@@ -1502,7 +1527,7 @@ A.get('/album/:id/:kind(t|f)', async (req, res) => {
   if (!b) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=3600').type('jpeg').send(b);
 });
-A.get('/calls', (req, res) => res.json({ users: callUsers(), summary: callSummary(), all: callDb().members, members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
+A.get('/calls', (req, res) => autoRun() >= 0 && res.json({ auto: autoCfg(), waiting: callDb().members.filter(m => m.autoAt).map(m => ({ name: m.name, at: m.autoAt })).sort((a, b) => a.at - b.at), users: callUsers(), summary: callSummary(), all: callDb().members, members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
 A.post('/callusers', (req, res) => {
   const name = str(req.body.name, 40); if (!name) return res.status(400).json({ error: 'Enter a name' });
   const U = callUsers(); if (U.some(u => u.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: 'That name already has a login' });
@@ -1514,8 +1539,14 @@ A.delete('/callusers/:id', (req, res) => { db.callUsers = callUsers().filter(x =
 A.post('/calls/:id/reply', (req, res) => {
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
   const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a reply' });
-  (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
+  (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); delete m.autoAt; m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
+A.post('/calls/auto', (req, res) => { const a = autoCfg(), b = req.body;
+  if (typeof b.on === 'boolean') a.on = b.on;
+  if (b.min != null) a.min = Math.max(1, Math.min(720, +b.min || 10)); if (b.max != null) a.max = Math.max(a.min, Math.min(1440, +b.max || 90));
+  let n = 0; if (b.catchUp) for (const m of callDb().members) { const L = m.msgs || []; if (!m.pinned && L.length && L[L.length - 1].from === 'me' && !m.autoAt) { autoSchedule(m); n++; } }
+  if (!a.on) callDb().members.forEach(m => delete m.autoAt);
+  saveDb(); res.json({ ok: true, auto: a, scheduled: n }); });
 // fix a reply typed in the wrong card: delete it, or move it to Radhika's card (sent as from Radhika)
 A.post('/calls/:id/msg/:t', (req, res) => {
   const C = callDb(), m = C.members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });

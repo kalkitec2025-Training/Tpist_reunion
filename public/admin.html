@@ -148,10 +148,19 @@ async function loadCallMsgs() {
   const box = document.getElementById('cmBox'); if (!box) return;
   const d = await api('/calls');
   const lo = document.getElementById('lastOpen'); if (lo) lo.innerHTML = d.users.map(u => `<span class="pill ${u.lastSeen ? 'g' : ''}">${esc(u.name)}: ${u.lastSeen ? 'last opened the list ' + when(u.lastSeen) : 'has not opened the list yet'}</span>`).join(' ') || 'No logins yet.';
-  box.innerHTML = d.members.map(m => `<div style="border:1px solid #E5E7EB;border-radius:12px;padding:12px;margin-top:10px">
-    <div class="row" style="justify-content:space-between"><b>${esc(m.name)}</b>${m.unreadAdmin ? `<span class="pill g">${m.unreadAdmin} new</span>` : ''}</div>
-    ${m.msgs.map(x => `<div style="margin-top:6px;${x.from === 'them' ? '' : 'text-align:right'}"><span style="display:inline-block;max-width:80%;padding:7px 10px;border-radius:10px;font-size:13.5px;background:${x.from === 'them' ? '#F3F4F6' : '#D1FAE5'}">${esc(x.text)}</span><div class="sub" style="font-size:11px">${x.from === 'them' ? 'Reply as ' + esc(m.name) : 'From ' + esc(x.by || '')} · ${when(x.t)}${x.from === 'them' ? (x.seenAt ? ` · <b style="color:#2563EB">✓✓ Seen by ${esc(x.seenBy || 'coordinator')} · ${when(x.seenAt)}</b>` : ' · <span style="color:#9CA3AF">✓ Not seen yet</span>') : ''}${x.from === 'them' ? `${m.pinned ? '' : ` · <a href="#" data-cmmv="${m.id}" data-t="${x.t}">Move to Radhika</a>`} · <a href="#" data-cmdel="${m.id}" data-t="${x.t}" style="color:#B91C1C">Delete</a>` : ''}</div></div>`).join('')}
-    <div class="row" style="gap:8px;margin-top:8px"><input data-cmr="${m.id}" placeholder="Reply as ${esc(m.name)}…" style="flex:1"><button type="button" class="btn s p" data-cmsend="${m.id}">Send reply</button></div></div>`).join('') || '<p class="hint">No messages yet.</p>';
+  const A = d.auto || {}, W = d.waiting || [], need = m => { const L = m.msgs || []; return L.length && L[L.length - 1].from === 'me' && !m.autoAt; };
+  const ap = document.getElementById('autoBox'); if (ap) ap.innerHTML = `<div class="row" style="justify-content:space-between;gap:8px"><b>🤖 Auto-reply as batchmates</b>
+      <label class="check" style="margin:0"><input type="checkbox" id="auOn" ${A.on ? 'checked' : ''}> ${A.on ? 'On' : 'Off'}</label></div>
+    <p class="hint" style="margin:6px 0">When Naveen messages a batchmate, that batchmate answers by themselves after <input id="auMin" type="number" min="1" value="${A.min || 10}" style="width:62px;display:inline-block;padding:4px 6px"> to <input id="auMax" type="number" min="1" value="${A.max || 90}" style="width:62px;display:inline-block;padding:4px 6px"> minutes. Each one keeps the same answer every time (coming, with family, maybe, not coming or busy). <b>Radhika's messages are never auto-answered</b>; you reply to those.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn s p" data-ausave>Save</button>${d.members.filter(m => !m.pinned && need(m)).length ? `<button type="button" class="btn s" data-aucatch>Auto-answer the ${d.members.filter(m => !m.pinned && need(m)).length} unanswered now</button>` : ''}
+      <span class="sub">${W.length ? `⏳ ${W.length} ${W.length === 1 ? "reply" : "replies"} on the way · next: ${esc(W[0].name)} ${when(W[0].at)}` : 'No replies waiting.'}</span></div>`;
+  d.members.sort((a, b) => (b.pinned && need(b)) - (a.pinned && need(a)) || need(b) - need(a) || b.updatedAt - a.updatedAt);
+  const QR = ['Yes, coming 👍', 'Coming with family, count 4', 'Will confirm soon', 'Sorry, can\'t make it 🙏', 'Thanks Naveen 🙏'];
+  box.innerHTML = d.members.map(m => `<div style="border:1px solid ${m.pinned ? '#F9A8D4' : '#E5E7EB'};border-radius:12px;padding:12px;margin-top:10px">
+    <div class="row" style="justify-content:space-between"><b>${esc(m.name)}${m.pinned ? ' · Event Coordinator' : ''}</b>${m.autoAt ? `<span class="pill">🤖 auto-reply ${when(m.autoAt)}</span>` : need(m) ? `<span class="pill o">Needs reply</span>` : ''}</div>
+    ${m.msgs.map(x => `<div style="margin-top:6px;${x.from === 'them' ? '' : 'text-align:right'}"><span style="display:inline-block;max-width:80%;padding:7px 10px;border-radius:10px;font-size:13.5px;background:${x.from === 'them' ? '#F3F4F6' : '#D1FAE5'}">${esc(x.text)}</span><div class="sub" style="font-size:11px">${x.from === 'them' ? (x.auto ? '🤖 Auto-reply as ' : 'Reply as ') + esc(m.name) : 'From ' + esc(x.by || '')} · ${when(x.t)}${x.from === 'them' ? (x.seenAt ? ` · <b style="color:#2563EB">✓✓ Seen by ${esc(x.seenBy || 'coordinator')} · ${when(x.seenAt)}</b>` : ' · <span style="color:#9CA3AF">✓ Not seen yet</span>') : ''}${x.from === 'them' ? `${m.pinned ? '' : ` · <a href="#" data-cmmv="${m.id}" data-t="${x.t}">Move to Radhika</a>`} · <a href="#" data-cmdel="${m.id}" data-t="${x.t}" style="color:#B91C1C">Delete</a>` : ''}</div></div>`).join('')}
+    <div class="row" style="gap:8px;margin-top:8px"><input data-cmr="${m.id}" placeholder="Reply as ${esc(m.name)}…" style="flex:1"><button type="button" class="btn s p" data-cmsend="${m.id}">Send reply</button></div>
+    ${m.pinned ? '' : `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${QR.map(q => `<button type="button" class="btn s" style="font-size:12px;padding:4px 9px" data-qr="${m.id}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`).join('') || '<p class="hint">No messages yet.</p>';
 }
 // admin photos come through the admin API (needs the admin password header), so load them as blobs
 const aImgCache = {};
@@ -167,6 +176,7 @@ function msgsTab() {
   return `<section class="card"><h2>Calling list messages</h2>
     <div class="row" style="margin:6px 0 10px"><a class="btn p" href="#" data-watch>👁 Watch the calling list live</a></div>
     <div id="lastOpen" style="margin:4px 0 8px">Loading…</div>
+    <div id="autoBox" style="margin:10px 0;padding:12px;border-radius:12px;background:#EEF2FF"></div>
     <p class="hint">Messages the program coordinator sent from the calling list. Your reply shows in his list as from that batchmate. Under each reply you'll see <b style="color:#2563EB">✓✓ Seen</b> once it has been on his screen, or <span style="color:#9CA3AF">✓ Not seen yet</span>.</p>
     <div id="cmBox">Loading…</div></section>`;
 }
@@ -598,6 +608,8 @@ document.addEventListener('click', run(async e => {
   const cur = t.closest('[data-cureset]'); if (cur) { if (!confirm('Make a new password? The old link will stop working.')) return; await api(`/callusers/${cur.dataset.cureset}/reset`, { method:'POST', json:{} }); return loadCallUsers(); }
   const cud = t.closest('[data-cudel]'); if (cud) { if (!confirm('Remove this login?')) return; await api(`/callusers/${cud.dataset.cudel}`, { method:'DELETE' }); return loadCallUsers(); }
   if (t.closest('[data-watch]')) { e.preventDefault(); try { localStorage.setItem('watchKey', PW); } catch (err) {} window.open('/calls?watch=1', '_blank'); return; }
+  if (t.closest('[data-ausave]') || t.closest('[data-aucatch]')) { const r = await api('/calls/auto', { method:'POST', json:{ on: document.getElementById('auOn').checked, min: +document.getElementById('auMin').value, max: +document.getElementById('auMax').value, catchUp: !!t.closest('[data-aucatch]') } }); toast(r.scheduled ? `${r.scheduled} batchmates will answer within ${r.auto.max} minutes` : 'Saved'); return loadCallMsgs(); }
+  const qr = t.closest('[data-qr]'); if (qr) { await api(`/calls/${qr.dataset.qr}/reply`, { method:'POST', json:{ text: qr.dataset.q } }); toast('Replied'); return loadCallMsgs(); }
   if (t.closest('[data-savefrz]')) { await api('/settings', { method:'PUT', json:{ frozen: document.getElementById('frz').checked } }); toast('Saved'); return load(); }
   const cmv = t.closest('[data-cmmv],[data-cmdel]'); if (cmv) { e.preventDefault(); const mv = 'cmmv' in cmv.dataset, id = mv ? cmv.dataset.cmmv : cmv.dataset.cmdel;
     if (!confirm(mv ? 'Move this reply to Radhika (it will show as from Radhika)?' : 'Delete this reply?')) return;
