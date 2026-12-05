@@ -836,6 +836,11 @@ function autoRun() { const C = callDb(), now = Date.now(); let n = 0;
     else if (m.persona === 'busy' && !m.busyDone) autoSchedule(m, 'reply', 180 + Math.random() * 360); }
   if (n) saveDb(); return n; }
 setInterval(autoRun, 60000);
+// one-time: re-write the old same-sounding auto-replies in each batchmate's own voice, but only ones Naveen hasn't seen yet
+setTimeout(() => { const C = callDb(); if (C.revoice1) return; let n = 0;
+  for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
+    L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
+  C.revoice1 = 1; saveDb(); console.log('re-voiced auto replies:', n); }, 3000);
 app.post('/api/calls/:id/message', (req, res) => {
   if (!callAuth(req, res)) return;
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
