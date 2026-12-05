@@ -854,6 +854,19 @@ function applySpread() { const C = callDb(); if (C.spread1) return; let n = 0; c
     if (last && last.from === 'them' && last.auto && !last.seenAt && now - last.t < 6 * 3600000) { L.pop(); delete m.autoAt; n++; } else if (m.autoAt) delete m.autoAt; }
   for (const m of C.members) { const L = m.msgs || [], last = L[L.length - 1]; if (!m.pinned && last && last.from === 'me') autoSchedule(m); }
   C.spread1 = 1; saveDb(); console.log('re-spread auto replies, taken back:', n); }
+// one-time: replies that already went out in a bunch (around 2:30 pm on 5 Dec) and that Naveen himself hasn't seen get new,
+// spread-out times between his message and now; the ones that don't fit are taken back and sent later at spread-out times.
+function applySpread2() { const C = callDb(); if (C.spread2) return; const now = Date.now(), GAP = 25 * 60000;
+  const cand = []; for (const m of C.members) { if (m.pinned) continue; (m.msgs || []).forEach((x, i) => {
+    if (x.from === 'them' && x.auto && !(x.seenAt && /naveen/i.test(x.seenBy || '')) && now - x.t < 2 * DAY) cand.push({ m, x, i }); }); }
+  const bunched = cand.filter(c => cand.filter(o => Math.abs(o.x.t - c.x.t) < 15 * 60000).length >= 3);
+  bunched.sort(() => Math.random() - .5); const used = []; let moved = 0, back = 0;
+  for (const c of bunched) { const L = c.m.msgs, prev = L[c.i - 1], next = L[c.i + 1], from = (prev ? prev.t : c.x.t) + 12 * 60000, to = Math.min(now - 5 * 60000, next ? next.t - 120000 : Infinity);
+    let ok = false; for (let k = 0; k < 40 && from < to; k++) { const t = daytime(from + Math.random() * (to - from)); if (t < to && used.every(u => Math.abs(u - t) > GAP)) { c.x.t = t; used.push(t); ok = true; moved++; break; } }
+    if (!ok) { c.x.back = 1; back++; } }
+  for (const m of C.members) { const L = m.msgs || []; if (!L.some(x => x.back)) continue; m.msgs = L.filter(x => !x.back); const last = m.msgs[m.msgs.length - 1]; if (last && last.from === 'me') { delete m.autoAt; autoSchedule(m); } }
+  for (const m of C.members) if (m.msgs) m.msgs.sort((a, b) => a.t - b.t);
+  C.spread2 = 1; saveDb(); console.log('spread2: re-timed', moved, 'taken back', back); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -1973,7 +1986,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread();
+  applyRevoice(); applySpread(); applySpread2();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
