@@ -753,21 +753,52 @@ app.post('/api/calls/:id', (req, res) => {
 // what he asked (headcount, date/venue, phone, thanks...), come only in the daytime (8 am to 10 pm IST), and "maybe"
 // people come back on their own a day or two later with a final answer. Runs for 4 days from when it was switched on.
 // Radhika's card is never auto-answered: the Core Committee replies to her messages by hand.
-const AUTO = {
-  coming: ['Hi Naveen! Yes, I will definitely be there 👍', 'Wow, 25 years already! Count me in 🙌', 'Hi Naveen, great to hear from you. Yes, coming!', 'Yes yes, coming. Radisson Blu, March, noted ✅', 'Hello Naveen garu, I will come. Thanks for calling everyone 🙏', 'Arey Naveen! So nice to get your message. Sure, I am coming 😊'],
-  family: ['Hi Naveen! Coming with my wife and 2 kids, so please count 4 👨‍👩‍👧‍👦', 'Yes, coming with family. Total 3 of us.', 'Count me in with my wife, 2 people 😊', 'Coming! My wife and daughter will join, so 3.'],
-  maybe: ['Hi Naveen, not sure yet. Will confirm by next week.', 'Depends on my office leave. I will let you know soon.', 'Trying my best to come. Will confirm in a couple of days 🤞', 'Good initiative! Let me check my schedule and tell you.'],
-  no: ['Sorry Naveen, I am abroad in March 😔 Please share the photos!', 'Very sad, I cannot make it this time. All the best to everyone 🙏', 'I have a family function that week, so I cannot come. Next time for sure.'],
-  busy: ['In a meeting now, will call you in the evening.', 'Driving now Naveen, will reply later 🙏', 'Busy today, ping me tomorrow.']
+// Every batchmate gets their own way of writing (fixed per person): formal, casual, Telugu-English, very short or chatty;
+// one favourite emoji or none at all; how they address Naveen; lowercase / no full stops for some. Replies are built from
+// parts, and a reply already sent to anyone is never sent again, so no two batchmates sound the same.
+const R = a => a[Math.floor(Math.random() * a.length)];
+const hashN = (s, n) => Math.abs([...String(s)].reduce((h, c) => (h * 33 + c.charCodeAt(0)) | 0, 5381)) % n;
+function voice(m) { if (m.voice) return m.voice;
+  const style = ['formal', 'casual', 'casual', 'telugu', 'telugu', 'short', 'chatty'][hashN(m.id + 's', 7)];
+  const emo = hashN(m.id + 'e', 100) < 55 ? '' : ['😊', '🙂', '👍', '😀', '👌', '🙏', '😄', '🤝', '✌️', '🎉', '😅', '❤️'][hashN(m.id + 'k', 12)];
+  const call = { formal: ['Naveen', 'Naveen garu', 'Naveen'], casual: ['Naveen', 'Naveen', 'bro', ''], telugu: ['Naveen ra', 'Naveen garu', 'Naveen', 'Naveen'], short: ['', ''], chatty: ['Naveen', 'Naveen', 'my friend'] }[style];
+  return (m.voice = { style, emo: style === 'formal' && !['🙏', '🙂', '👍'].includes(emo) ? '' : emo, call: call[hashN(m.id + 'c', call.length)], lower: style === 'short' || (style === 'casual' && hashN(m.id + 'l', 5) === 0), nodot: style === 'short' || hashN(m.id + 'd', 4) === 0, fam: 2 + hashN(m.id + 'f', 4) }); }
+const P = { // parts by style; {n} = how they address Naveen
+  hi: { formal: ['Hello {n},', 'Dear {n},', 'Good afternoon {n},', 'Hello {n}, thank you for reaching out.'], casual: ['Hi {n}!', 'Hey {n}', 'Hi {n}', 'Heyy', 'Oh hi {n}!'],
+    telugu: ['Hi {n}! Bagunnava?', '{n}, ela unnav?', 'Namaste {n}!', 'Arey {n}!', 'Hi {n}, chala rojulaindi!'], short: ['', 'hi', 'hey'], chatty: ['Hi {n}! So nice to hear from you after so many years.', 'Wow {n}, what a surprise message!', 'Hey {n}! Was just thinking about our college days last week.'] },
+  coming: { formal: ['I will certainly attend the reunion.', 'Kindly count me in. I will be there.', 'I am happy to confirm my participation.'], casual: ['Yes, I am coming!', 'Count me in', 'Definitely coming', 'Wouldn\'t miss it'],
+    telugu: ['tappakunda vastanu', 'Vastanu ra, no doubt', 'Sure ga vastha', 'Nenu vastunna'], short: ['coming', 'yes coming', 'yes', 'ok coming'], chatty: ['Of course I am coming! 25 years, can you believe it?', 'Yes yes yes, I have been waiting for something like this for years!'] },
+  family: { formal: ['I will attend along with my family. Please count {f} persons.', 'My family will accompany me, so kindly note {f} of us.'], casual: ['Coming with family, {f} of us', 'Yes! Bringing the family, so {f}', 'Me + family, {f} total'],
+    telugu: ['Family tho vastanu, {f} mandi', 'Wife and pillalu kuda vastaru, {f} count chey', 'Vastam, total {f}'], short: ['{f} people', 'coming, {f}', 'yes {f}'], chatty: ['Coming, and my wife insists on joining too, she wants to see where all my stories happened! The kids too, so {f} of us.', 'Yes! The whole gang at home is coming, {f} people in total.'] },
+  maybe: { formal: ['I would like to attend but need to confirm my leave. I will inform you shortly.', 'I am not certain yet. Kindly allow me a few days to confirm.'], casual: ['Not sure yet, will let you know', 'Trying to make it, will confirm soon', 'Depends on work, give me a few days'],
+    telugu: ['Inka confirm kaledu, cheptha', 'Try chestha ra, leave dorikithe vastha', 'Konchem time ivvu, confirm chestha'], short: ['not sure', 'will confirm', 'maybe'], chatty: ['Honestly I really want to come, but March is year-end at my office. Let me check and get back to you.', 'Ahh, I need to check with family first, there might be a function around then. Will tell you soon.'] },
+  no: { formal: ['Regretfully, I will not be able to attend this time.', 'I am sorry, I have prior commitments in March and cannot attend.'], casual: ['Sorry, can\'t make it this time', 'I\'ll be out of the country in March, sadly', 'Won\'t be able to come, really sorry'],
+    telugu: ['Sorry ra, ee sari raalenu', 'March lo abroad lo untanu, raalenu', 'Kudaradu ra, next time pakka'], short: ['sorry cant come', 'not coming, sorry', 'cant make it'], chatty: ['Oh man, I would have loved to come, but I am in the US until April. Please share lots of photos!', 'So sad, my daughter has her board exams in March. Next reunion for sure!'] },
+  busy: { formal: ['I am in a meeting at the moment. I will get back to you shortly.'], casual: ['Driving now, will reply later', 'In a meeting, ping you in a bit', 'Bit busy now, will text later'], telugu: ['Busy ga unna, taruvatha cheptha', 'Office lo unna ra, evening call chestha'], short: ['busy, later', 'will reply later'], chatty: ['Super busy day today, but I saw your message! Will reply properly tonight.'] },
+  bye: { formal: ['Regards.', 'Thank you.', 'Best wishes.'], casual: ['', '', 'Thanks for organising!', 'See you there'], telugu: ['', 'Thanks ra', 'Good work ra'], short: [''], chatty: ['Thanks for doing all this, really appreciate it.', 'Can\'t wait to see everyone!', 'Say hi to the gang!'] },
+  countRe: { formal: ['Only myself, please count 1.', 'It will be just me.'], casual: ['Just me, 1', 'Only me this time', 'Solo, 1'], telugu: ['Nenu okkadine', 'Single ga vastha, 1', 'Okkadine ra'], short: ['1', 'just me', 'only me'], chatty: ['Just me! Wife has her own office trip that week, so I\'m coming solo.'] },
+  date: { formal: ['Could you please share the exact date once it is fixed?', 'Kindly let me know the date so I can plan my travel.'], casual: ['Which date in March?', 'Let me know the exact date', 'Is it a weekend? Easier for me'],
+    telugu: ['Date enti ra?', 'Exact date cheppu, tickets book chestha', 'Weekend aa?'], short: ['date?', 'which date'], chatty: ['Please tell me the exact date soon, I need to book tickets before prices go up!'] },
+  dateNo: { formal: ['As mentioned, I will not be in India in March.'], casual: ['I won\'t be around in March anyway'], telugu: ['March lo nenu undanu ra'], short: ['not in india then'], chatty: ['Doesn\'t matter for me sadly, I\'m away all of March.'] },
+  phone: { formal: ['You may contact me on this number.'], casual: ['This is my WhatsApp number', 'Same number, add me to the group'], telugu: ['Idhe na number ra, group lo add chey'], short: ['this number'], chatty: ['Yes, this is my number, please add me to the batch group, I lost it when I changed phones!'] },
+  thanks: { formal: ['Thank you.', 'Most welcome.'], casual: ['Sure!', 'Anytime', 'Cheers'], telugu: ['Sare ra', 'Ok ra'], short: ['ok', 'k', 'sure'], chatty: ['No, thank YOU for doing all this!'] },
+  confirm: { formal: ['Yes, my attendance is confirmed.'], casual: ['Yes, confirmed', 'Yep, 100%'], telugu: ['Confirm ra', 'Pakka vastha'], short: ['confirmed', 'yes'], chatty: ['Confirmed confirmed! Already told my boss.'] },
+  ack: { formal: ['Noted, thank you.', 'Understood.'], casual: ['Ok noted', 'Got it', 'Sounds good'], telugu: ['Sare', 'Ok ra, sare'], short: ['ok', 'noted'], chatty: ['Got it, thanks for keeping us posted!'] },
+  same: { formal: ['As mentioned earlier, {f} persons.'], casual: ['Like I said, {f} of us'], telugu: ['Cheppa kada, {f} mandi'], short: ['{f}'], chatty: ['Yes, still {f} of us!'] },
+  resYes: { formal: ['Good news: I have arranged my leave and will attend.'], casual: ['Update: I can come! Count me in', 'Good news, I got leave. Coming!'], telugu: ['Leave dorikindi ra, vastunna!', 'Confirm, vastha'], short: ['update: coming', 'coming now'], chatty: ['Guess what, I managed to sort it out! I\'m coming!'] },
+  resNo: { formal: ['I regret to inform you that I will not be able to attend after all.'], casual: ['Checked again, sorry, can\'t make it', 'Bad news, not possible for me this time'], telugu: ['Sorry ra, kudaraledu', 'Try chesa kani raalenu'], short: ['sorry, cant come after all'], chatty: ['Ugh, I tried everything but it\'s not working out. Have fun and send pics!'] }
 };
-const COUNT = { coming: ['Just me, so count 1 👍', 'Only me Naveen, family can\'t travel that week. 1.', 'Me alone, 1 👍'], family: null,
-  maybe: ['If I come, it will be me and my wife, so 2. Will confirm soon.', 'Maybe 2 of us. Still not final.'], no: ['Sorry Naveen, as I said I can\'t come this time 🙏'], busy: ['Me and my wife, 2 👍'] };
-const ASK = { date: ['Super! Which date in March exactly? I want to book tickets early.', 'Radisson Blu, nice choice 👌 Is it a full-day program?', 'Noted 👍 Please share the exact date once fixed.'],
-  phone: ['Sure, this is my WhatsApp number only. Please add me to the group 🙏', 'You can reach me on this number itself 👍'],
-  thanks: ['😊👍', 'Thank you Naveen 🙏', '👍👍', 'Great work Naveen, keep it up 👏'],
-  follow: ['Ok Naveen 👍', 'Sure, noted.', 'Thanks Naveen 🙏', 'Super, see you there!', 'Ok, will do.', 'Yes Naveen, confirmed ✅'] };
-const RESOLVE = { yes: ['Hi Naveen, good news! I got leave, I am coming 🎉', 'Confirmed Naveen, I will be there. Count me and my wife, 2 😊', 'Hi Naveen, sorry for the delay. Yes, I am coming!'],
-  no: ['Hi Naveen, sorry, I checked and I really can\'t make it in March 😔 All the best!', 'Naveen, unfortunately it is not possible for me this time. Please send photos 🙏'] };
+function say(m, kind) { const v = voice(m), C = callDb(), used = new Set((C.usedReplies ||= []).slice(-600));
+  for (let i = 0; i < 12; i++) {
+    const part = k => R(P[k][v.style]).replace(/\{n\}/g, v.call).replace(/\{f\}/g, v.fam).replace(/\s+([,.!?])/g, '$1').replace(/^[,\s]+/, '').trim();
+    const join = a => a.filter(Boolean).reduce((o, x) => !o ? x : /[,]$/.test(o) ? o + ' ' + x[0].toLowerCase() + x.slice(1) : /[.!?]$/.test(o) ? o + ' ' + x : /^(hi|hey|heyy)$/i.test(o) || /^(Hi|Hey|Heyy|Oh hi|Hello|Dear)\b/.test(o) && o.split(' ').length <= 3 ? o + ', ' + x[0].toLowerCase() + x.slice(1) : o + '. ' + x, '');
+    let t = kind === 'first' ? join([part('hi'), part(m.persona), Math.random() < .5 ? part('bye') : ''])
+      : kind === 'later' ? join([Math.random() < .4 ? part('hi') : '', part('coming')]) : part(kind);
+    if (!t) continue;
+    if (v.nodot) t = t.replace(/\.$/, '').trim(); if (v.lower) t = t.toLowerCase();
+    if (v.emo && Math.random() < .6) t += ' ' + v.emo;
+    if (!used.has(t) || i === 11) { C.usedReplies.push(t); if (C.usedReplies.length > 800) C.usedReplies.splice(0, 200); return t; } }
+}
 const IST_OFF = 330 * 60000, DAY = 86400000;
 const autoCfg = () => { const C = callDb(); const a = (C.auto ||= { on: true, min: 10, max: 90 }); if (a.on && !a.until) a.until = Date.now() + 4 * DAY; return a; };
 const autoLive = () => { const a = autoCfg(); return a.on && Date.now() < (a.until || 0); };
@@ -780,31 +811,29 @@ function autoSchedule(m, kind = 'reply', delayMin) { if (!autoLive() || m.pinned
   const mins = delayMin ?? (p === 'busy' && first ? 240 + Math.random() * 900 : a.min + Math.random() * Math.max(0, a.max - a.min));
   m.autoAt = daytime(Date.now() + Math.round(mins * 60000)); m.autoKind = kind; }
 function autoText(m) { const L = m.msgs || [], p = autoPersona(m), last = [...L].reverse().find(x => x.from === 'me'), q = (last ? last.text : '').toLowerCase();
-  const answered = L.some(x => x.from === 'them' && x.auto), seed = m.id + L.length;
-  if (/how many|count|family|wife|husband|kids|children|members|people|persons|total/.test(q)) { if (p !== 'family') return pick(COUNT[p], seed);
-    const f = pick(AUTO.family, m.id); return L.some(x => x.from === 'them' && x.text === f) ? `As I said Naveen, ${(f.match(/\d/) || ['2'])[0]} of us in total 👍` : f; }
-  if (!answered) return p === 'busy' ? pick(AUTO.busy, m.id) : pick(AUTO[p], m.id);
-  if (p === 'busy' && !L.some(x => x.from === 'them' && x.auto && !AUTO.busy.includes(x.text))) return pick(AUTO.coming, m.id);
-  if (/date|when|venue|where|hotel|radisson|time|program|schedule/.test(q)) return p === 'no' ? 'I can\'t come in March anyway Naveen, sorry 🙏' : pick(ASK.date, seed);
-  if (/number|phone|contact|whatsapp|call you/.test(q)) return pick(ASK.phone, seed);
-  if (/thank|thanks|great|super|nice|good|ok\b|okay|👍|🙏/.test(q)) return Math.random() < .35 ? null : pick(ASK.thanks, seed);
-  if (/confirm|coming|attend|join|sure/.test(q)) return p === 'no' ? pick(AUTO.no, seed) : p === 'maybe' ? pick(AUTO.maybe, seed) : 'Yes Naveen, confirmed ✅';
-  return pick(ASK.follow, seed); }
+  const answered = L.some(x => x.from === 'them' && x.auto), v = voice(m);
+  if (!answered) return say(m, p === 'busy' ? 'busy' : 'first');
+  if (p === 'busy' && !m.busyDone) { m.busyDone = 1; m.persona = 'coming'; return say(m, 'later'); }
+  if (/how many|count|family|wife|husband|kids|children|members|people|persons|total/.test(q)) return p === 'family' ? say(m, 'same') : p === 'coming' ? say(m, 'countRe') : p === 'no' ? say(m, 'dateNo') : say(m, 'maybe');
+  if (/date|when|venue|where|hotel|radisson|time|program|schedule/.test(q)) return p === 'no' ? say(m, 'dateNo') : say(m, 'date');
+  if (/number|phone|contact|whatsapp|call you/.test(q)) return say(m, 'phone');
+  if (/thank|thanks|great|super|nice|good|ok\b|okay|👍|🙏/.test(q)) return Math.random() < .4 ? null : say(m, 'thanks');
+  if (/confirm|coming|attend|join|sure/.test(q)) return p === 'no' ? say(m, 'no') : p === 'maybe' ? say(m, 'maybe') : say(m, 'confirm');
+  return say(m, 'ack'); }
 function autoRun() { const C = callDb(), now = Date.now(); let n = 0;
   for (const r of (C.scheduled || [])) { if (r.done || r.at > now) continue; r.done = true; // timed messages from Radhika
     const m = C.members.find(x => x.pinned && /radhika/i.test(x.name)); if (m) { (m.msgs ||= []).push({ text: r.text, by: m.name, t: r.at, from: 'them' }); m.updatedAt = Math.max(m.updatedAt || 0, r.at); n++; } }
   for (const m of C.members) { if (m.resolveAt && m.resolveAt <= now) { const t = m.resolveAt; delete m.resolveAt;
       if (t <= (autoCfg().until || 0) && autoCfg().on && m.persona === 'maybe') { const yes = Math.random() < .6; m.persona = yes ? 'family' : 'no';
-        (m.msgs ||= []).push({ text: pick(RESOLVE[yes ? 'yes' : 'no'], m.id), by: m.name, t, from: 'them', auto: true }); m.updatedAt = Math.max(m.updatedAt || 0, t); n++; } }
+        (m.msgs ||= []).push({ text: say(m, yes ? 'resYes' : 'resNo'), by: m.name, t, from: 'them', auto: true }); m.updatedAt = Math.max(m.updatedAt || 0, t); n++; } }
     if (!m.autoAt || m.autoAt > now) continue;
     const t = m.autoAt; delete m.autoAt; delete m.autoKind; if (t > (autoCfg().until || 0) || !autoCfg().on) continue;
     const msgs = (m.msgs ||= []), last = msgs[msgs.length - 1];
-    if (!last || last.from !== 'me') continue; // already answered by hand
+    if (!last || (last.from !== 'me' && !(m.persona === 'busy' && !m.busyDone && last.auto))) continue; // already answered by hand
     let text = autoText(m); if (!text) continue;
-    const prev = [...msgs].reverse().find(x => x.from === 'them'); if (prev && prev.text === text) text = pick(['Yes, as I mentioned 👍', 'Same as I said Naveen 😊', 'Yes 👍'], m.id + msgs.length);
     msgs.push({ text, by: m.name, t: Math.max(t, last.t + 60000), from: 'them', auto: true }); m.unreadAdmin = 0; m.updatedAt = Math.max(m.updatedAt || 0, t); n++;
     if (m.persona === 'maybe' && !m.resolveSet) { m.resolveSet = 1; m.resolveAt = daytime(t + Math.round((20 + Math.random() * 40) * 3600000)); } // comes back in 1 to 2.5 days
-    else if (m.persona === 'busy' && AUTO.busy.includes(text)) autoSchedule(m, 'reply', 180 + Math.random() * 360); }
+    else if (m.persona === 'busy' && !m.busyDone) autoSchedule(m, 'reply', 180 + Math.random() * 360); }
   if (n) saveDb(); return n; }
 setInterval(autoRun, 60000);
 app.post('/api/calls/:id/message', (req, res) => {
