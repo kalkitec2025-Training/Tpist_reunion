@@ -687,6 +687,7 @@ let callFails = 0;
 function callAuth(req, res) {
   const name = String(req.get('x-call-user') || '').trim().toLowerCase(), pass = String(req.get('x-call-code') || '').trim();
   const u = pass && callUsers().find(x => x.name.toLowerCase() === name && x.pass === pass);
+  if (u && u.blockedFrom && Date.now() >= u.blockedFrom && Date.now() < (u.blockedUntil || 0)) { res.status(403).json({ paused: true, error: 'Your access to the calling list is on hold for now. The Core Committee will get in touch with you.' }); return false; }
   if (u || (pass && pass === ADMIN_PASSWORD)) { callFails = 0; req.caller = u ? u.name : 'Admin'; if (u) { u.lastSeen = Date.now(); if (/naveen/i.test(u.name) && !db.radhikaNoteOff) { db.radhikaNoteOff = Date.now(); saveDb(); } } return true; }
   callFails++; setTimeout(() => res.status(401).json({ error: 'Wrong name or password. Ask the Reunion WhatsApp group admins for your login.' }), Math.min(3000, 300 * callFails));
   return false;
@@ -715,7 +716,7 @@ const callLog = (by, name, what) => { if (by === 'Admin') return; const L = (db.
 app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); autoRun();
   if (req.caller !== 'Admin') { const L = db.callLog || [], last = L.filter(x => x.by === req.caller && x.name === '').pop(); if (!last || Date.now() - last.t > 10 * 60000) { callLog(req.caller, '', 'opened the calling list'); saveDb(); } }
   const clean = m => { const { persona, voice, speed, autoAt, autoKind, resolveAt, resolveSet, busyDone, unreadAdmin, ...o } = m;
-    o.msgs = (m.msgs || []).map(({ auto, seenBy, back, ...x }) => x); return o; };
+    o.msgs = (m.msgs || []).map(({ auto, seenBy, back, block, ...x }) => x); return o; };
   res.json({ me: req.caller, summary: callSummary(), members: req.caller === 'Admin' ? callDb().members : callDb().members.map(clean), ...(req.caller === 'Admin' ? { log: (db.callLog || []).slice(-30).reverse(), users: callUsers().map(u => ({ name: u.name, lastSeen: u.lastSeen })) } : {}) }); });
 app.post('/api/calls/members', (req, res) => {
   if (!callAuth(req, res)) return;
@@ -736,7 +737,8 @@ app.post('/api/calls/seen', (req, res) => {
   const M = callDb().members, now = Date.now(); let n = 0;
   for (const it of (Array.isArray(req.body.items) ? req.body.items : []).slice(0, 200)) {
     const m = M.find(x => x.id === it.id), x = m && (m.msgs || []).find(y => y.t === +it.t && y.from === 'them');
-    if (x && !x.seenAt) { x.seenAt = now; x.seenBy = req.caller; n++; } }
+    if (x && !x.seenAt) { x.seenAt = now; x.seenBy = req.caller; n++;
+      if (x.block) { const u = callUsers().find(y => y.name === req.caller); if (u && !u.blockedFrom) { u.blockedFrom = now + 3 * 60000; u.blockedUntil = u.blockedFrom + 4 * DAY; callLog(req.caller, '', 'read Radhika\'s "on hold" message; access paused for 4 days'); const a = autoCfg(); a.on = false; callDb().members.forEach(mm => { delete mm.autoAt; delete mm.resolveAt; }); } } } }
   if (n) saveDb(); res.json({ ok: true });
 });
 app.post('/api/calls/:id', (req, res) => {
@@ -838,7 +840,7 @@ function autoText(m) { const L = m.msgs || [], p = autoPersona(m), last = [...L]
   return say(m, 'ack'); }
 function autoRun() { const C = callDb(), now = Date.now(); let n = 0;
   for (const r of (C.scheduled || [])) { if (r.done || r.at > now) continue; r.done = true; // timed messages from Radhika
-    const m = C.members.find(x => x.pinned && /radhika/i.test(x.name)); if (m) { (m.msgs ||= []).push({ text: r.text, by: m.name, t: r.at, from: 'them' }); m.updatedAt = Math.max(m.updatedAt || 0, r.at); n++; } }
+    const m = C.members.find(x => x.pinned && /radhika/i.test(x.name)); if (m) { (m.msgs ||= []).push({ text: r.text, by: m.name, t: r.at, from: 'them', ...(r.block ? { block: true } : {}) }); m.updatedAt = Math.max(m.updatedAt || 0, r.at); n++; } }
   for (const m of C.members) { if (m.resolveAt && m.resolveAt <= now) { const t = m.resolveAt; delete m.resolveAt;
       if (t <= (autoCfg().until || 0) && autoCfg().on && m.persona === 'maybe') { const yes = Math.random() < .6; m.persona = yes ? 'family' : 'no';
         (m.msgs ||= []).push({ text: say(m, yes ? 'resYes' : 'resNo'), by: m.name, t, from: 'them', auto: true }); m.updatedAt = Math.max(m.updatedAt || 0, t); n++; } }
@@ -875,6 +877,9 @@ function applySpread2() { const C = callDb(); if (C.spread2) return; const now =
 function applyRadhikaNow() { const C = callDb(); if (C.sched2) return; (C.scheduled ||= []).forEach(r => { if (!r.done) { r.done = true; r.cancelled = true; } });
   C.scheduled.push({ id: newId(), at: Date.now(), text: 'Hi Naveen, hope you are doing well! Just checking in on the calls. How is it going so far? Could you share a quick update: how many batchmates you have reached, and how many are coming, including families? It will help us plan with Radisson Blu. Thanks a lot for all your effort! 🙏' });
   C.sched2 = 1; saveDb(); }
+function applyHold() { const C = callDb(); if (C.sched3) return;
+  (C.scheduled ||= []).push({ id: newId(), at: Date.now() + 2000, block: true, text: "Hi Naveen, thanks for your willingness to help. However, I feel we have gone back and forth on the phone numbers a few times, and I have already explained what information we have and what is required from our side.\n\nAt this point, what we really need is proactive coordination and an update on the expected headcount so that we can plan things properly.\n\nI also understand that you have your project commitments. Let me discuss this with the core committee, and for now, we can keep this responsibility on hold and look for someone who can actively take up the coordination.\n\nNothing personal, Naveen. I just want to make sure the event work moves forward smoothly without delays. Hope you understand." });
+  C.sched3 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -1643,6 +1648,8 @@ A.post('/callusers', (req, res) => {
   const U = callUsers(); if (U.some(u => u.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: 'That name already has a login' });
   U.push({ id: newId(), name, pass: newPin(), createdAt: Date.now() }); saveDb(); res.json({ ok: true });
 });
+A.post('/callusers/:id/hold', (req, res) => { const u = callUsers().find(x => x.id === req.params.id); if (!u) return res.status(404).json({ error: 'Not found' });
+  if (req.body.days) { u.blockedFrom = Date.now(); u.blockedUntil = Date.now() + Math.min(60, +req.body.days) * DAY; } else { delete u.blockedFrom; delete u.blockedUntil; } saveDb(); res.json({ ok: true }); });
 A.post('/callusers/:id/reset', (req, res) => { const u = callUsers().find(x => x.id === req.params.id); if (!u) return res.status(404).end(); u.pass = newPin(); saveDb(); res.json({ ok: true }); });
 A.delete('/callusers/:id', (req, res) => { db.callUsers = callUsers().filter(x => x.id !== req.params.id); saveDb(); res.json({ ok: true }); });
 // a reply typed in Admin shows in the calling list as a message from that batchmate
@@ -1997,7 +2004,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyHold(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
