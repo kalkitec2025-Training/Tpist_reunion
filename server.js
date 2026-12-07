@@ -877,9 +877,6 @@ function applySpread2() { const C = callDb(); if (C.spread2) return; const now =
 function applyRadhikaNow() { const C = callDb(); if (C.sched2) return; (C.scheduled ||= []).forEach(r => { if (!r.done) { r.done = true; r.cancelled = true; } });
   C.scheduled.push({ id: newId(), at: Date.now(), text: 'Hi Naveen, hope you are doing well! Just checking in on the calls. How is it going so far? Could you share a quick update: how many batchmates you have reached, and how many are coming, including families? It will help us plan with Radisson Blu. Thanks a lot for all your effort! 🙏' });
   C.sched2 = 1; saveDb(); }
-function applyHold() { const C = callDb(); if (C.sched3) return;
-  (C.scheduled ||= []).push({ id: newId(), at: Date.now() + 2000, block: true, text: "Hi Naveen, thanks for your willingness to help. However, I feel we have gone back and forth on the phone numbers a few times, and I have already explained what information we have and what is required from our side.\n\nAt this point, what we really need is proactive coordination and an update on the expected headcount so that we can plan things properly.\n\nI also understand that you have your project commitments. Let me discuss this with the core committee, and for now, we can keep this responsibility on hold and look for someone who can actively take up the coordination.\n\nNothing personal, Naveen. I just want to make sure the event work moves forward smoothly without delays. Hope you understand." });
-  C.sched3 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -1642,20 +1639,22 @@ A.get('/album/:id/:kind(t|f)', async (req, res) => {
   if (!b) return res.status(404).end();
   res.set('Cache-Control', 'private, max-age=3600').type('jpeg').send(b);
 });
-A.get('/calls', (req, res) => autoRun() >= 0 && res.json({ auto: autoCfg(), scheduled: (callDb().scheduled || []).filter(r => !r.done), waiting: callDb().members.filter(m => m.autoAt || m.resolveAt).map(m => ({ name: m.name, at: Math.min(m.autoAt || Infinity, m.resolveAt || Infinity) })).sort((a, b) => a.at - b.at), users: callUsers(), summary: callSummary(), all: callDb().members, members: callDb().members.filter(m => (m.msgs || []).length).sort((a, b) => b.updatedAt - a.updatedAt) }));
+A.get('/calls', (req, res) => autoRun() >= 0 && res.json({ auto: autoCfg(), scheduled: (callDb().scheduled || []).filter(r => !r.done), waiting: callDb().members.filter(m => m.autoAt || m.resolveAt).map(m => ({ name: m.name, at: Math.min(m.autoAt || Infinity, m.resolveAt || Infinity) })).sort((a, b) => a.at - b.at), users: callUsers(), summary: callSummary(), all: callDb().members, members: callDb().members.filter(m => (m.msgs || []).length || m.pinned).sort((a, b) => b.updatedAt - a.updatedAt) }));
 A.post('/callusers', (req, res) => {
   const name = str(req.body.name, 40); if (!name) return res.status(400).json({ error: 'Enter a name' });
   const U = callUsers(); if (U.some(u => u.name.toLowerCase() === name.toLowerCase())) return res.status(400).json({ error: 'That name already has a login' });
   U.push({ id: newId(), name, pass: newPin(), createdAt: Date.now() }); saveDb(); res.json({ ok: true });
 });
 A.post('/callusers/:id/hold', (req, res) => { const u = callUsers().find(x => x.id === req.params.id); if (!u) return res.status(404).json({ error: 'Not found' });
-  if (req.body.days) { u.blockedFrom = Date.now(); u.blockedUntil = Date.now() + Math.min(60, +req.body.days) * DAY; } else { delete u.blockedFrom; delete u.blockedUntil; } saveDb(); res.json({ ok: true }); });
+  if (+req.body.days > 0) { u.blockedFrom = Date.now(); u.blockedUntil = Date.now() + Math.min(60, +req.body.days) * DAY;
+    const a = autoCfg(); a.on = false; callDb().members.forEach(m => { delete m.autoAt; delete m.resolveAt; }); // nobody to reply to while he is on hold
+  } else { delete u.blockedFrom; delete u.blockedUntil; } saveDb(); res.json({ ok: true }); });
 A.post('/callusers/:id/reset', (req, res) => { const u = callUsers().find(x => x.id === req.params.id); if (!u) return res.status(404).end(); u.pass = newPin(); saveDb(); res.json({ ok: true }); });
 A.delete('/callusers/:id', (req, res) => { db.callUsers = callUsers().filter(x => x.id !== req.params.id); saveDb(); res.json({ ok: true }); });
 // a reply typed in Admin shows in the calling list as a message from that batchmate
 A.post('/calls/:id/reply', (req, res) => {
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
-  const text = str(req.body.text, 500); if (!text) return res.status(400).json({ error: 'Type a reply' });
+  const text = String(req.body.text || '').replace(/\r/g, '').trim().slice(0, 2000); if (!text) return res.status(400).json({ error: 'Type a reply' });
   (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); delete m.autoAt; m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
 A.post('/calls/auto', (req, res) => { const a = autoCfg(), b = req.body;
@@ -2004,7 +2003,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyHold(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
