@@ -710,7 +710,7 @@ app.post('/api/calls/coordinate', (req, res) => {
   if (L.length < 200) { L.push({ answer: a, t: Date.now() }); saveDb(); } res.json({ ok: true });
 });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
-app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ...callSummary(), called: 58, coming: 56 }); });
+app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ...callSummary(), called: 58, coming: 37 }); });
 // what coordinators do on the calling list, so the Core Committee can follow along
 const callLog = (by, name, what) => { if (by === 'Admin') return; const L = (db.callLog ||= []); L.push({ t: Date.now(), by, name, what: String(what).slice(0, 220) }); if (L.length > 500) L.splice(0, L.length - 500); };
 app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); autoRun();
