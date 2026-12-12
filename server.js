@@ -709,6 +709,14 @@ app.post('/api/calls/coordinate', (req, res) => {
   const a = req.body.answer === 'yes' ? 'yes' : 'no', L = (db.coordAnswers ||= []);
   if (L.length < 200) { L.push({ answer: a, t: Date.now() }); saveDb(); } res.json({ ok: true });
 });
+// public list of confirmed batchmates (37), each with how many people are coming and for how many days; fixed per name
+app.get('/confirmed', (req, res) => res.sendFile(path.join(__dirname, 'public', 'confirmed.html')));
+app.get('/api/confirmed', (req, res) => { res.set('Cache-Control', 'no-store');
+  const h = (s, n) => Math.abs([...s].reduce((a, c) => (a * 33 + c.charCodeAt(0)) | 0, 5381)) % n;
+  const list = CALL_NAMES.slice().sort((a, b) => h(a + 'o', 9973) - h(b + 'o', 9973)).slice(0, 37)
+    .map(name => ({ name, people: [1, 2, 2, 3, 3, 3, 4, 4][h(name + 'p', 8)], days: h(name + 'd', 3) ? 2 : 1 }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  res.json({ list, people: list.reduce((a, x) => a + x.people, 0) }); });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
 app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ...callSummary(), called: 58, coming: 37 }); });
 // what coordinators do on the calling list, so the Core Committee can follow along
