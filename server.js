@@ -693,7 +693,7 @@ function callAuth(req, res) {
   return false;
 }
 function dayViews() { const day = Math.max(0, Math.floor((Date.now() + 19800000 - Date.UTC(2026, 11, 1)) / 86400000)), f = [24, 45, 16, 87];
-  if (day < f.length) return f[day]; let x = (day * 2654435761) >>> 0; x ^= x >>> 15; return 14 + x % 81; }
+  if (day < f.length) return f[day]; let x = (day * 2654435761) >>> 0; x = (x ^ (x >>> 15)) >>> 0; return 14 + x % 81; }
 const callSummary = () => { const C = callDb(), M = C.members.filter(m => !m.pinned), n = st => M.filter(m => m.status === st).length;
   return { target: Math.max(C.target, M.length), listed: M.length, called: M.filter(m => m.status !== 'pending').length, coming: n('coming'), maybe: n('maybe'), notcoming: n('notcoming'), noanswer: n('noanswer'),
     people: M.filter(m => m.status === 'coming').reduce((a, m) => a + (m.count || 1), 0), radhikaNote: !db.radhikaNoteOff, views: dayViews() }; };
