@@ -29,6 +29,12 @@
   .ic { width:44px; height:44px; border-radius:12px; flex:none; display:grid; place-items:center; font-size:20px; background:#F1EEE7; overflow:hidden; }
   .ic img { width:100%; height:100%; object-fit:cover; }
   .cal { background:#fff; border:1px solid var(--line); display:flex; flex-direction:column; padding:0; } .cal i { font-style:normal; background:#C2410C; color:#fff; font-size:10px; font-weight:800; width:100%; text-align:center; padding:2px 0; letter-spacing:.06em; } .cal b { font-size:15px; padding-top:3px; }
+  .stt { margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 10px; border-radius:99px; white-space:nowrap; }
+  .stt i { width:8px; height:8px; border-radius:50%; }
+  .stt.on { background:#DCFCE7; color:#15803D; } .stt.on i { background:#22C55E; animation:pulse 1.4s infinite; }
+  .stt.off { background:#FEE2E2; color:#B91C1C; } .stt.off i { background:#EF4444; animation:blink 1.1s steps(2, start) infinite; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(34,197,94,.6); } 70% { box-shadow:0 0 0 7px rgba(34,197,94,0); } 100% { box-shadow:0 0 0 0 rgba(34,197,94,0); } }
+  @keyframes blink { to { visibility:hidden; } }
   .fr small { display:block; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
   .fr b { display:block; font-size:16.5px; margin-top:2px; } .fr em { display:block; font-style:normal; color:var(--mut); font-size:13.5px; margin-top:1px; }
   .fr a { color:var(--teal); font-weight:600; font-size:13px; text-decoration:none; margin-left:auto; white-space:nowrap; }
@@ -71,8 +77,8 @@
     <div class="fr"><span class="ic cal"><i>MAR</i><b>'27</b></span><span class="ic cal" style="margin-left:-6px"><i style="background:#0E7C7B">MAY</i><b>'27</b></span><div><small>When</small><b>March 2027 · May 2027</b><em>Batchmates have opted for one of the two</em></div></div>
     <div class="fr"><span class="ic">📍</span><div><small>Venue</small><b>Radisson Blu Resort</b><em>Rushikonda, Visakhapatnam</em></div><a href="https://www.google.com/maps/search/?api=1&query=Radisson+Blu+Resort+Visakhapatnam" target="_blank" rel="noopener">Map ›</a></div>
     <div class="fr"><span class="ic"><img src="/fighters/radhika.jpg" alt=""></span><div><small>Event Coordinator</small><b>Radhika Hegde</b></div></div>
-    <div class="fr"><span class="ic"><img src="/fighters/mohan-bandha.jpg" alt=""></span><div><small>Program Coordinator</small><b>Mohan Bandha</b><em>Core Committee</em></div></div>
-    <div class="fr"><span class="ic"><img src="/fighters/naveen.jpg" alt=""></span><div><small>Former Program Coordinator</small><b>Naveen</b></div></div>
+    <div class="fr"><span class="ic"><img src="/fighters/mohan-bandha.jpg" alt=""></span><div><small>Program Coordinator</small><b>Mohan Bandha</b><em>Core Committee</em></div><span class="stt on"><i></i>Active</span></div>
+    <div class="fr"><span class="ic"><img src="/fighters/naveen.jpg" alt=""></span><div><small>Former Program Coordinator</small><b>Naveen</b></div><span class="stt off"><i></i>Inactive</span></div>
   </section>
 
   <section class="card sec">
