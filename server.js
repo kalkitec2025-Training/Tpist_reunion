@@ -717,6 +717,8 @@ app.get('/api/confirmed', (req, res) => { res.set('Cache-Control', 'no-store');
     .map(name => ({ name, people: [1, 2, 2, 3, 3, 3, 4, 4][h(name + 'p', 8)], days: h(name + 'd', 3) ? 2 : 1 }))
     .sort((a, b) => a.name.localeCompare(b.name));
   res.json({ list, people: list.reduce((a, x) => a + x.people, 0) }); });
+app.post('/api/confirmed/request', (req, res) => { const name = str(req.body.name, 60), R = (db.profileReqs ||= []);
+  if (name && R.length < 1000) { R.push({ name, t: Date.now() }); saveDb(); } res.json({ ok: true }); });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
 app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ...callSummary(), called: 58, coming: 37 }); });
 // what coordinators do on the calling list, so the Core Committee can follow along
@@ -1452,6 +1454,7 @@ A.get('/state', (req, res) => {
     callRequests: (db.callRequests || []).slice().reverse(),
     coordAnswers: (db.coordAnswers || []).slice().reverse(),
     callLog: (db.callLog || []).slice(-60).reverse(),
+    profileReqs: (db.profileReqs || []).slice(-50).reverse(),
     accountList: Object.values(db.users).map(u => {
       const r = Object.values(db.rsvps).find(x => x.voterId === 'u:' + u.id);
       return { id: u.id, hidden: !!u.hidden, approval: u.approval || 'approved', blockedUntil: u.blockedUntil && u.blockedUntil > Date.now() ? u.blockedUntil : null, name: u.name || '', email: u.email || '', picture: u.picture || '', createdAt: u.createdAt, lastSeen: u.lastSeen || u.createdAt, registered: !!r, rsvpName: r ? r.name : '', chat: !!(db.chat.users[u.id] && db.chat.users[u.id].consentAt) };
