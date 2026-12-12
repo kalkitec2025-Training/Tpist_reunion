@@ -101,14 +101,7 @@
     <ul class="team"><li><i style="background:#B45309">N</i><span>Nagesh</span></li><li><i style="background:#1D4ED8">S</i><span>Srikanth</span></li><li><i style="background:#047857">N</i><span>Narendra</span></li><li><i style="background:#6D28D9">M</i><span>Mahesh</span></li><li><i style="background:#B91C1C">K</i><span>Kishore</span></li><li><i style="background:#0F766E">V</i><span>Venkat Reddy</span></li></ul>
   </section>
 
-  <section class="act">
-    <div class="lab">Action for program coordinator</div>
-    <h2>Call your batchmates</h2>
-    <p>Please call your batchmates and confirm <b>how many are coming</b>, including family. Mark each call in the calling list so the event organizer has the final count.</p>
-    <div class="dl"><div>⏰ Calling round<small>Deadline: <span id="dlD"></span></small></div><b id="dlT">5d 00h 00m</b></div>
-    <a class="cbtn" href="/calls">Open the calling list ›</a>
-    <p class="lockn">🔒 Login needed. No login? Open the list, enter your name and email ID, and tap <b>Send my login</b>.</p>
-  </section>
+  <a class="cbtn" href="/calls" style="margin-top:16px">Open the calling list ›</a>
   <div class="sign">With warm regards,<br><b>Core Committee</b> · TPIST Silver Jubilee Reunion</div>
 </main>
 <script>
@@ -116,8 +109,8 @@ function drawProg(s) { const t = s.target || 68, c = s.called || 0, k = s.coming
   requestAnimationFrame(() => { document.getElementById('rg').style.strokeDashoffset = 314.16 * (1 - Math.min(1, k / t)); document.getElementById('bc').style.width = Math.min(100, c / t * 100) + '%'; document.getElementById('bm').style.width = Math.min(100, k / t * 100) + '%'; }); }
 drawProg({ target: 68, called: 58, coming: 37 });
 const DL = Date.parse('2026-12-06T16:00:00+05:30');
-document.getElementById('dlD').textContent = new Date(DL).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-const dlTick = () => { const ms = DL - Date.now(), el = document.getElementById('dlT'); if (ms <= 0) { el.textContent = 'Time up'; return; }
+if (document.getElementById('dlD')) document.getElementById('dlD').textContent = new Date(DL).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+const dlTick = () => { const ms = DL - Date.now(), el = document.getElementById('dlT'); if (!el) return; if (ms <= 0) { el.textContent = 'Time up'; return; }
   const d = Math.floor(ms / 86400000), hh = Math.floor(ms % 86400000 / 3600000), mm = Math.floor(ms % 3600000 / 60000), ss = Math.floor(ms % 60000 / 1000), p = n => String(n).padStart(2, '0');
   el.textContent = `${d}d ${p(hh)}h ${p(mm)}m ${p(ss)}s`; };
 dlTick(); setInterval(dlTick, 1000);
