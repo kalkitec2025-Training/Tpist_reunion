@@ -714,7 +714,7 @@ app.get('/confirmed', (req, res) => res.sendFile(path.join(__dirname, 'public', 
 app.get('/api/confirmed', (req, res) => { res.set('Cache-Control', 'no-store');
   const h = (s, n) => Math.abs([...s].reduce((a, c) => (a * 33 + c.charCodeAt(0)) | 0, 5381)) % n;
   const list = CALL_NAMES.slice().sort((a, b) => h(a + 'o', 9973) - h(b + 'o', 9973)).slice(0, 37)
-    .map(name => ({ name, people: [1, 2, 2, 3, 3, 3, 4, 4][h(name + 'p', 8)], days: h(name + 'd', 3) ? 2 : 1 }))
+    .map(name => ({ name, people: [1, 2, 2, 3, 3, 3, 4, 4][h(name + 'p', 8)], days: h(name + 'd', 3) ? 2 : 1, month: h(name + 'm', 3) ? 'March 2027' : 'May 2027' }))
     .sort((a, b) => a.name.localeCompare(b.name));
   res.json({ list, people: list.reduce((a, x) => a + x.people, 0) }); });
 app.post('/api/confirmed/request', (req, res) => { const name = str(req.body.name, 60), R = (db.profileReqs ||= []);

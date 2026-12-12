@@ -41,15 +41,18 @@
   .sh .lock { display:inline-block; margin-top:12px; font-size:13px; font-weight:700; color:#92400E; background:#FEF3C7; padding:5px 11px; border-radius:99px; }
   .sh button { display:block; width:100%; margin-top:16px; font:inherit; font-weight:800; font-size:15.5px; padding:14px; border-radius:14px; border:0; background:#2DD4BF; color:#052E2B; cursor:pointer; }
   .sh button.x { margin-top:8px; background:#F3F4F6; color:var(--ink); font-weight:600; }
+  .mo { display:inline-block; margin-top:4px; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:99px; background:#FFEDD5; color:#9A3412; } .mo.my { background:#CCFBF1; color:#115E59; }
+  .sum + .sum { margin-top:8px; }
   .foot { text-align:center; margin-top:18px; font-size:13px; color:var(--mut); } .foot a { color:var(--teal); font-weight:600; text-decoration:none; }
 </style>
 </head>
 <body>
 <header class="top"><div class="tin">
   <a class="back" href="/">‹ Back to notice</a>
-  <div class="kick">Silver Jubilee Reunion · March 2027</div>
+  <div class="kick">Silver Jubilee Reunion · March / May 2027</div>
   <h1>Batchmates who have confirmed</h1>
   <div class="sum"><div><b id="n">37</b><small>batchmates</small></div><div><b id="pp">–</b><small>people incl. family</small></div></div>
+  <div class="sum"><div><b id="mMar">–</b><small>opted March 2027</small></div><div><b id="mMay">–</b><small>opted May 2027</small></div></div>
 </div></header>
 <main>
   <input class="search" id="q" placeholder="Search a name…" autocomplete="off">
@@ -67,7 +70,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const AV = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
 let L = [];
 const paint = () => { const q = document.getElementById('q').value.trim().toLowerCase();
-  document.getElementById('g').innerHTML = L.filter(x => x.name.toLowerCase().includes(q)).map(x => `<div class="p"><span class="av">${AV}</span><div style="min-width:0"><b>${esc(x.name)}</b><div class="ok">✓ Attending</div></div>
+  document.getElementById('g').innerHTML = L.filter(x => x.name.toLowerCase().includes(q)).map(x => `<div class="p"><span class="av">${AV}</span><div style="min-width:0"><b>${esc(x.name)}</b><div class="ok">✓ Attending</div><div class="mo ${x.month[1] === 'a' && x.month[2] === 'r' ? '' : 'my'}">📅 ${esc(x.month)}</div></div>
     <div class="tags"><span>👥 ${x.people === 1 ? 'Just me' : x.people + ' people'}</span><span class="d">🗓 ${x.days} day${x.days > 1 ? 's' : ''}</span></div></div>`).join(''); };
 document.getElementById('q').addEventListener('input', paint);
 let cur = '';
@@ -79,7 +82,7 @@ document.getElementById('sh').addEventListener('click', e => { if (e.target.id =
 document.getElementById('shReq').addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true;
   try { await fetch('/api/confirmed/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: cur }) }); } catch (err) {}
   b.textContent = '✓ Request sent to the Core Committee'; });
-fetch('/api/confirmed', { cache: 'no-store' }).then(r => r.json()).then(d => { L = d.list; document.getElementById('n').textContent = L.length; document.getElementById('pp').textContent = d.people; paint(); });
+fetch('/api/confirmed', { cache: 'no-store' }).then(r => r.json()).then(d => { L = d.list; document.getElementById('n').textContent = L.length; document.getElementById('pp').textContent = d.people; document.getElementById('mMar').textContent = L.filter(x => x.month === 'March 2027').length; document.getElementById('mMay').textContent = L.filter(x => x.month === 'May 2027').length; paint(); });
 </script>
 </body>
 </html>
