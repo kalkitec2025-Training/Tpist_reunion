@@ -722,6 +722,13 @@ app.get('/api/confirmed', (req, res) => { res.set('Cache-Control', 'no-store');
     .map(name => ({ name, people: [1, 2, 2, 3, 3, 3, 4, 4][h(name + 'p', 8)], days: h(name + 'd', 3) ? 2 : 1, month: h(name + 'm', 3) ? 'March 2027' : 'May 2027', city: (() => { let r = h(name + 'c', 39); for (const c of CITIES) { if ((r -= c[3]) < 0) return c[0]; } return 'Hyderabad'; })() }))
     .sort((a, b) => a.name.localeCompare(b.name));
   res.json({ list, people: list.reduce((a, x) => a + x.people, 0), cities: CITIES.map(([name, lat, lng]) => ({ name, lat, lng, n: list.filter(x => x.city === name).length })).filter(c => c.n) }); });
+// volunteers for reunion services (from the notice)
+const SERVICES = ['Hospitality', 'Photography', 'Anchoring', 'Stay management', 'Monitoring the activities'];
+app.post('/api/volunteer', (req, res) => { const name = str(req.body.name, 60), email = str(req.body.email, 100).toLowerCase();
+  const services = (Array.isArray(req.body.services) ? req.body.services : []).filter(s => SERVICES.includes(s));
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !services.length) return res.status(400).json({ error: 'Please pick at least one service and enter your name and a valid email ID' });
+  const V = (db.volunteers ||= []); if (V.length > 2000) return res.status(429).json({ error: 'Please try later' });
+  V.push({ id: newId(), name, email, services, t: Date.now() }); saveDb(); res.json({ ok: true }); });
 app.post('/api/confirmed/request', (req, res) => { const name = str(req.body.name, 60), R = (db.profileReqs ||= []);
   if (name && R.length < 1000) { R.push({ name, t: Date.now() }); saveDb(); } res.json({ ok: true }); });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
@@ -1460,6 +1467,7 @@ A.get('/state', (req, res) => {
     coordAnswers: (db.coordAnswers || []).slice().reverse(),
     callLog: (db.callLog || []).slice(-60).reverse(),
     profileReqs: (db.profileReqs || []).slice(-50).reverse(),
+    volunteers: (db.volunteers || []).slice().reverse(),
     accountList: Object.values(db.users).map(u => {
       const r = Object.values(db.rsvps).find(x => x.voterId === 'u:' + u.id);
       return { id: u.id, hidden: !!u.hidden, approval: u.approval || 'approved', blockedUntil: u.blockedUntil && u.blockedUntil > Date.now() ? u.blockedUntil : null, name: u.name || '', email: u.email || '', picture: u.picture || '', createdAt: u.createdAt, lastSeen: u.lastSeen || u.createdAt, registered: !!r, rsvpName: r ? r.name : '', chat: !!(db.chat.users[u.id] && db.chat.users[u.id].consentAt) };

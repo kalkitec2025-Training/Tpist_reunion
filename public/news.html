@@ -59,6 +59,17 @@
   .sign { text-align:center; margin-top:18px; color:var(--mut); font-size:13px; } .sign b { font-family:Fraunces, serif; color:var(--ink); font-size:15px; }
   .thanks { background:linear-gradient(180deg,#FFF7FB 0%,#FFFFFF 70%); border-color:#F7D3E4; } .thanks p { margin:10px 0 0; font-size:15px; line-height:1.65; color:#374151; } .thanks p b { color:var(--ink); }
   .by { display:flex; align-items:center; gap:10px; margin-top:14px; } .by span { width:38px; height:38px; border-radius:50%; background:#EC4899; color:#fff; display:grid; place-items:center; font-weight:800; } .by b { display:block; font-size:14.5px; } .by small { color:var(--mut); font-size:12.5px; }
+  .vp { margin:8px 0 4px; color:var(--mut); font-size:14.5px; line-height:1.55; }
+  .vo { display:flex; align-items:center; gap:12px; padding:11px 12px; margin-top:8px; border:1.5px solid var(--line); border-radius:14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .vo input { position:absolute; opacity:0; pointer-events:none; }
+  .vi { width:38px; height:38px; flex:none; border-radius:10px; background:#F1EEE7; display:grid; place-items:center; font-size:19px; }
+  .vt b { display:block; font-size:15px; } .vt small { color:var(--mut); font-size:12.5px; }
+  .vc { margin-left:auto; width:22px; height:22px; flex:none; border-radius:7px; border:2px solid #CBD5E1; display:grid; place-items:center; }
+  .vo:has(input:checked) { border-color:var(--teal); background:#F0FAF9; } .vo:has(input:checked) .vc { background:var(--teal); border-color:var(--teal); } .vo:has(input:checked) .vc:after { content:'✓'; color:#fff; font-size:13px; font-weight:800; }
+  #vf > input { display:block; width:100%; margin-top:10px; font:inherit; font-size:15px; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:#FAF8F4; }
+  .vb { display:block; width:100%; margin-top:12px; font:inherit; font-weight:800; font-size:15.5px; padding:14px; border-radius:14px; border:0; background:var(--ink); color:#fff; cursor:pointer; }
+  .verr { color:#B91C1C; font-size:13.5px; margin:8px 0 0; min-height:0; }
+  .vdone { text-align:center; padding:14px 6px 4px; } .vdone b { display:block; font-family:Fraunces, serif; font-size:20px; margin-top:6px; } .vdone p { color:var(--mut); font-size:14.5px; line-height:1.55; margin:6px 0 0; }
   .rnote { margin-top:14px; padding:14px; border-radius:14px; background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.4); } .rnote .rb { display:flex; gap:8px; margin-top:10px; } .rnote button { flex:1; font:inherit; font-weight:700; padding:9px; border-radius:10px; border:0; background:#2DD4BF; } .rnote button.n { background:rgba(255,255,255,.14); color:#fff; }
   .who span { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#EC4899; color:#fff; font-weight:800; margin-right:6px; }
 </style>
@@ -81,6 +92,17 @@
     <div class="fr"><span class="ic"><img src="/fighters/pradeep.jpg" alt=""></span><div><small>Transport Coordinator</small><b>Pradeep Lingaraju</b></div><span class="stt on"><i></i>Active</span></div>
     <div class="fr"><span class="ic"><img src="/fighters/mohan-bandha.jpg" alt=""></span><div><small>Program Coordinator</small><b>Mohan Bandha</b><em>Core Committee</em></div><span class="stt on"><i></i>Active</span></div>
     <div class="fr"><span class="ic"><img src="/fighters/naveen.jpg" alt=""></span><div><small>Former Program Coordinator</small><b>Naveen</b></div><span class="stt off"><i></i>Inactive</span></div>
+  </section>
+
+  <section class="card sec vol" id="vol">
+    <div class="lab">Volunteer</div>
+    <h2>Want to help run the reunion?</h2>
+    <p class="vp">Pick the services you'd like to take up. If interested, please give your email and we will connect with you and guide you on what to do.</p>
+    <form id="vf"><label class="vo"><input type="checkbox" value="Hospitality"><span class="vi">🤝</span><span class="vt"><b>Hospitality</b><small>Welcome guests, help families settle in</small></span><span class="vc"></span></label><label class="vo"><input type="checkbox" value="Photography"><span class="vi">📸</span><span class="vt"><b>Photography</b><small>Capture moments with the photo team</small></span><span class="vc"></span></label><label class="vo"><input type="checkbox" value="Anchoring"><span class="vi">🎤</span><span class="vt"><b>Anchoring</b><small>Host parts of the program on stage</small></span><span class="vc"></span></label><label class="vo"><input type="checkbox" value="Stay management"><span class="vi">🏨</span><span class="vt"><b>Stay management</b><small>Help with rooms and check-ins</small></span><span class="vc"></span></label><label class="vo"><input type="checkbox" value="Monitoring the activities"><span class="vi">🧭</span><span class="vt"><b>Monitoring the activities</b><small>Keep the day running on time</small></span><span class="vc"></span></label>
+      <input id="vn" placeholder="Your name" autocomplete="name" required>
+      <input id="ve" type="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="Your email ID" autocomplete="email" required>
+      <button class="vb">I'm interested</button><p class="verr" id="verr"></p>
+    </form>
   </section>
 
   <section class="card sec">
@@ -114,6 +136,14 @@
   <div class="sign">With warm regards,<br><b>Core Committee</b> · TPIST Silver Jubilee Reunion</div>
 </main>
 <script>
+document.getElementById('vf').addEventListener('submit', async e => { e.preventDefault();
+  const services = [...document.querySelectorAll('#vf .vo input:checked')].map(i => i.value), err = document.getElementById('verr');
+  if (!services.length) { err.textContent = 'Please pick at least one service.'; return; }
+  const btn = e.target.querySelector('.vb'); btn.disabled = true; err.textContent = '';
+  try { const r = await fetch('/api/volunteer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: document.getElementById('vn').value, email: document.getElementById('ve').value, services }) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Please try again');
+    document.getElementById('vf').outerHTML = `<div class="vdone"><span style="font-size:34px">🙌</span><b>Thank you!</b><p>We've noted your interest in <b style="display:inline;font-family:inherit;font-size:inherit">${services.join(', ')}</b>. The Core Committee will email you soon with what to do next.</p></div>`;
+  } catch (x) { err.textContent = x.message; btn.disabled = false; } });
 function drawProg(s) { const t = s.target || 68, c = s.called || 0, k = s.coming || 0; document.getElementById('cComing2').textContent = k;
   requestAnimationFrame(() => { document.getElementById('rg').style.strokeDashoffset = 314.16 * (1 - Math.min(1, k / t)); document.getElementById('bc').style.width = Math.min(100, c / t * 100) + '%'; document.getElementById('bm').style.width = Math.min(100, k / t * 100) + '%'; }); }
 drawProg({ target: 68, called: 58, coming: 37 });
