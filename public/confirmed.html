@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Confirmed · TPIST Silver Jubilee Reunion</title>
 <meta name="theme-color" content="#0F1B2D">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -41,8 +42,17 @@
   .sh .lock { display:inline-block; margin-top:12px; font-size:13px; font-weight:700; color:#92400E; background:#FEF3C7; padding:5px 11px; border-radius:99px; }
   .sh button { display:block; width:100%; margin-top:16px; font:inherit; font-weight:800; font-size:15.5px; padding:14px; border-radius:14px; border:0; background:#2DD4BF; color:#052E2B; cursor:pointer; }
   .sh button.x { margin-top:8px; background:#F3F4F6; color:var(--ink); font-weight:600; }
-  .mo { display:inline-block; margin-top:4px; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:99px; background:#FFEDD5; color:#9A3412; } .mo.my { background:#CCFBF1; color:#115E59; }
+  .mo { display:inline-block; margin-right:4px; margin-top:4px; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:99px; background:#FFEDD5; color:#9A3412; } .mo.my { background:#CCFBF1; color:#115E59; }
   .sum + .sum { margin-top:8px; }
+  .mapc { background:#fff; border:1px solid var(--line); border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(15,27,45,.06); margin-bottom:12px; }
+  .mh { padding:14px 16px 10px; } .mh b { font-family:Fraunces, serif; font-size:18px; display:block; } .mh small { color:var(--mut); font-size:12.5px; }
+  #map { height:300px; background:#DCE7EC; }
+  .pin { display:grid; place-items:center; border-radius:50%; background:#0E7C7B; color:#fff; font-weight:800; font-family:Inter, sans-serif; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,.3); }
+  .pin.hot { background:#C2410C; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; padding:12px 16px 14px; }
+  .chips button { font:inherit; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:#FAF8F4; border-radius:99px; padding:5px 10px; cursor:pointer; color:var(--ink); }
+  .chips button.on { background:var(--ink); color:#fff; border-color:var(--ink); } .chips button b { color:var(--teal); } .chips button.on b { color:#7FD4D3; }
+  .ct { display:inline-block; margin-top:4px; margin-left:0; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:99px; background:#EEF2FF; color:#3730A3; }
   .foot { text-align:center; margin-top:18px; font-size:13px; color:var(--mut); } .foot a { color:var(--teal); font-weight:600; text-decoration:none; }
 </style>
 </head>
@@ -55,6 +65,7 @@
   <div class="sum"><div><b id="mMar">–</b><small>opted March 2027</small></div><div><b id="mMay">–</b><small>opted May 2027</small></div></div>
 </div></header>
 <main>
+  <section class="mapc"><div class="mh"><b>Where they're coming from</b><small>Tap a city to see who</small></div><div id="map"></div><div class="chips" id="chips"></div></section>
   <input class="search" id="q" placeholder="Search a name…" autocomplete="off">
   <div class="grid" id="g"></div>
   <p class="foot">Haven't confirmed yet? Reach out to the Program Coordinator.<br><a href="/calls">Coordinator login ›</a></p>
@@ -65,12 +76,29 @@
   <p>Contact details and family information are shared only with the Core Committee. Request the committee for access.</p>
   <button type="button" id="shReq">Request committee for access</button><button type="button" class="x" id="shX">Close</button>
 </div></div>
+<script src="/vendor/leaflet/leaflet.js"></script>
 <script>
+function pick(c) { city = city === c ? '' : c; paint(); document.getElementById('g').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function drawMap(C) {
+  const all = C.reduce((a, c) => a + c.n, 0);
+  document.getElementById('chips').innerHTML = `<button type="button" data-c="">All <b>${all}</b></button>` + C.slice().sort((a, b) => b.n - a.n).map(c => `<button type="button" data-c="${c.name}">${c.name} <b>${c.n}</b></button>`).join('');
+  document.getElementById('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; city = b.dataset.c === city ? '' : b.dataset.c; paint(); });
+  if (!window.L) return;
+  const map = L.map('map', { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© OpenStreetMap' }).addTo(map);
+  const pts = C.map(c => { const sz = 22 + Math.min(16, c.n * 1.5);
+    L.marker([c.lat, c.lng], { icon: L.divIcon({ className: '', html: `<div class="pin ${c.n >= 6 ? 'hot' : ''}" style="width:${sz}px;height:${sz}px;font-size:${12 + Math.min(4, c.n / 2)}px">${c.n}</div>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] }), zIndexOffset: c.n * 100 })
+      .addTo(map).bindTooltip(`${c.name}: ${c.n}`, { direction: 'top', offset: [0, -sz / 2] }).on('click', () => pick(c.name));
+    return [c.lat, c.lng]; });
+  map.fitBounds(pts, { padding: [28, 28] });
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AV = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
-let L = [];
+let LIST = [];
+let city = '';
 const paint = () => { const q = document.getElementById('q').value.trim().toLowerCase();
-  document.getElementById('g').innerHTML = L.filter(x => x.name.toLowerCase().includes(q)).map(x => `<div class="p"><span class="av">${AV}</span><div style="min-width:0"><b>${esc(x.name)}</b><div class="ok">✓ Attending</div><div class="mo ${x.month[1] === 'a' && x.month[2] === 'r' ? '' : 'my'}">📅 ${esc(x.month)}</div></div>
+  document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', b.dataset.c === city));
+  document.getElementById('g').innerHTML = LIST.filter(x => x.name.toLowerCase().includes(q) && (!city || x.city === city)).map(x => `<div class="p"><span class="av">${AV}</span><div style="min-width:0"><b>${esc(x.name)}</b><div class="ok">✓ Attending</div><span class="mo ${x.month[1] === 'a' && x.month[2] === 'r' ? '' : 'my'}">📅 ${esc(x.month)}</span><span class="ct">📍 ${esc(x.city)}</span></div>
     <div class="tags"><span>👥 ${x.people === 1 ? 'Just me' : x.people + ' people'}</span><span class="d">🗓 ${x.days} day${x.days > 1 ? 's' : ''}</span></div></div>`).join(''); };
 document.getElementById('q').addEventListener('input', paint);
 let cur = '';
@@ -82,7 +110,7 @@ document.getElementById('sh').addEventListener('click', e => { if (e.target.id =
 document.getElementById('shReq').addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true;
   try { await fetch('/api/confirmed/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: cur }) }); } catch (err) {}
   b.textContent = '✓ Request sent to the Core Committee'; });
-fetch('/api/confirmed', { cache: 'no-store' }).then(r => r.json()).then(d => { L = d.list; document.getElementById('n').textContent = L.length; document.getElementById('pp').textContent = d.people; document.getElementById('mMar').textContent = L.filter(x => x.month === 'March 2027').length; document.getElementById('mMay').textContent = L.filter(x => x.month === 'May 2027').length; paint(); });
+fetch('/api/confirmed', { cache: 'no-store' }).then(r => r.json()).then(d => { LIST = d.list; document.getElementById('n').textContent = LIST.length; document.getElementById('pp').textContent = d.people; drawMap(d.cities); document.getElementById('mMar').textContent = LIST.filter(x => x.month === 'March 2027').length; document.getElementById('mMay').textContent = LIST.filter(x => x.month === 'May 2027').length; paint(); });
 </script>
 </body>
 </html>
