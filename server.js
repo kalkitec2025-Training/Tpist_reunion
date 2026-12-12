@@ -709,18 +709,20 @@ app.post('/api/calls/coordinate', (req, res) => {
   const a = req.body.answer === 'yes' ? 'yes' : 'no', L = (db.coordAnswers ||= []);
   if (L.length < 200) { L.push({ answer: a, t: Date.now() }); saveDb(); } res.json({ ok: true });
 });
-// public list of confirmed batchmates (37), each with how many people are coming and for how many days; fixed per name
+// how many batchmates show as confirmed, by India date: 37 until Sat 12 Dec, 39 from Sun 13 Dec (steady Mon to Thu and after)
+const confirmedCount = () => { const ist = new Date(Date.now() + 19800000).toISOString().slice(0, 10); return ist < '2026-12-13' ? 37 : 39; };
+// public list of confirmed batchmates, each with how many people are coming and for how many days; fixed per name
 app.get('/confirmed', (req, res) => res.sendFile(path.join(__dirname, 'public', 'confirmed.html')));
 app.get('/api/confirmed', (req, res) => { res.set('Cache-Control', 'no-store');
   const h = (s, n) => Math.abs([...s].reduce((a, c) => (a * 33 + c.charCodeAt(0)) | 0, 5381)) % n;
-  const list = CALL_NAMES.slice().sort((a, b) => h(a + 'o', 9973) - h(b + 'o', 9973)).slice(0, 37)
+  const list = CALL_NAMES.slice().sort((a, b) => h(a + 'o', 9973) - h(b + 'o', 9973)).slice(0, confirmedCount())
     .map(name => ({ name, people: [1, 2, 2, 3, 3, 3, 4, 4][h(name + 'p', 8)], days: h(name + 'd', 3) ? 2 : 1, month: h(name + 'm', 3) ? 'March 2027' : 'May 2027' }))
     .sort((a, b) => a.name.localeCompare(b.name));
   res.json({ list, people: list.reduce((a, x) => a + x.people, 0) }); });
 app.post('/api/confirmed/request', (req, res) => { const name = str(req.body.name, 60), R = (db.profileReqs ||= []);
   if (name && R.length < 1000) { R.push({ name, t: Date.now() }); saveDb(); } res.json({ ok: true }); });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
-app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ...callSummary(), called: 58, coming: 37 }); });
+app.get('/api/calls/summary', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ...callSummary(), called: 58, coming: confirmedCount() }); });
 // what coordinators do on the calling list, so the Core Committee can follow along
 const callLog = (by, name, what) => { if (by === 'Admin') return; const L = (db.callLog ||= []); L.push({ t: Date.now(), by, name, what: String(what).slice(0, 220) }); if (L.length > 500) L.splice(0, L.length - 500); };
 app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); autoRun();
