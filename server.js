@@ -729,6 +729,12 @@ app.post('/api/volunteer', (req, res) => { const name = str(req.body.name, 60), 
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !services.length) return res.status(400).json({ error: 'Please pick at least one service and enter your name and a valid email ID' });
   const V = (db.volunteers ||= []); if (V.length > 2000) return res.status(429).json({ error: 'Please try later' });
   V.push({ id: newId(), name, email, services, t: Date.now() }); saveDb(); res.json({ ok: true }); });
+// personal notes from Radhika, shown at the top of the home page only on the phone where that person is signed in
+const HOME_NOTES = [[/naveen/i, 'Hi Naveen, your profile is under investigation by the Core Committee, and your access is on hold until it is complete. – Radhika Hegde, Event Coordinator'],
+  [/kishore/i, 'Hi Kishore, you are not eligible for the stay management role, as you are already part of the Core Committee. – Radhika Hegde, Event Coordinator']];
+app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store'); const name = str(req.get('x-call-user'), 60), pass = String(req.get('x-call-code') || '');
+  const u = callUsers().find(x => x.name.toLowerCase() === name.toLowerCase() && x.pass === pass); const n = u && HOME_NOTES.find(([re]) => re.test(u.name));
+  res.json(n ? { note: n[1] } : {}); });
 app.post('/api/confirmed/request', (req, res) => { const name = str(req.body.name, 60), R = (db.profileReqs ||= []);
   if (name && R.length < 1000) { R.push({ name, t: Date.now() }); saveDb(); } res.json({ ok: true }); });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
