@@ -738,7 +738,7 @@ const callLog = (by, name, what) => { if (by === 'Admin') return; const L = (db.
 app.get('/api/calls', (req, res) => { if (!callAuth(req, res)) return; res.set('Cache-Control', 'no-store'); autoRun();
   if (req.caller !== 'Admin') { const L = db.callLog || [], last = L.filter(x => x.by === req.caller && x.name === '').pop(); if (!last || Date.now() - last.t > 10 * 60000) { callLog(req.caller, '', 'opened the calling list'); saveDb(); } }
   const clean = m => { const { persona, voice, speed, autoAt, autoKind, resolveAt, resolveSet, busyDone, unreadAdmin, ...o } = m;
-    o.msgs = (m.msgs || []).map(({ auto, seenBy, back, block, ...x }) => x); return o; };
+    o.msgs = (m.msgs || []).filter(x => !m.pinned || (x.from === 'me' ? x.by === req.caller : (!x.to || x.to === req.caller))).map(({ auto, seenBy, back, block, to, ...x }) => x); return o; };
   res.json({ me: req.caller, summary: callSummary(), members: req.caller === 'Admin' ? callDb().members : callDb().members.map(clean), ...(req.caller === 'Admin' ? { log: (db.callLog || []).slice(-30).reverse(), users: callUsers().map(u => ({ name: u.name, lastSeen: u.lastSeen })) } : {}) }); });
 app.post('/api/calls/members', (req, res) => {
   if (!callAuth(req, res)) return;
@@ -899,6 +899,10 @@ function applySpread2() { const C = callDb(); if (C.spread2) return; const now =
 function applyRadhikaNow() { const C = callDb(); if (C.sched2) return; (C.scheduled ||= []).forEach(r => { if (!r.done) { r.done = true; r.cancelled = true; } });
   C.scheduled.push({ id: newId(), at: Date.now(), text: 'Hi Naveen, hope you are doing well! Just checking in on the calls. How is it going so far? Could you share a quick update: how many batchmates you have reached, and how many are coming, including families? It will help us plan with Radisson Blu. Thanks a lot for all your effort! 🙏' });
   C.sched2 = 1; saveDb(); }
+// one-time: Radhika's earlier messages that were written to Naveen become private to his login(s)
+function applyPrivateRadhika() { const C = callDb(); if (C.priv1) return; const r = C.members.find(m => m.pinned), nv = callUsers().filter(u => /naveen/i.test(u.name));
+  if (r && nv.length) for (const x of r.msgs || []) if (x.from === 'them' && !x.to && /naveen/i.test(x.text)) x.to = nv[nv.length - 1].name;
+  C.priv1 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -1679,7 +1683,8 @@ A.delete('/callusers/:id', (req, res) => { db.callUsers = callUsers().filter(x =
 A.post('/calls/:id/reply', (req, res) => {
   const m = callDb().members.find(x => x.id === req.params.id); if (!m) return res.status(404).json({ error: 'Not found' });
   const text = String(req.body.text || '').replace(/\r/g, '').trim().slice(0, 2000); if (!text) return res.status(400).json({ error: 'Type a reply' });
-  (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them' }); delete m.autoAt; m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
+  const to = m.pinned ? str(req.body.to || '', 60) : '';
+  (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them', ...(to ? { to } : {}) }); delete m.autoAt; m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
 A.post('/calls/auto', (req, res) => { const a = autoCfg(), b = req.body;
   if (typeof b.on === 'boolean') { if (b.on && (!a.on || Date.now() > (a.until || 0))) a.until = Date.now() + 4 * DAY; a.on = b.on; }
@@ -2027,7 +2032,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
