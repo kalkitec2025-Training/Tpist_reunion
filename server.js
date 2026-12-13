@@ -730,7 +730,7 @@ app.post('/api/volunteer', (req, res) => { const name = str(req.body.name, 60), 
   const V = (db.volunteers ||= []); if (V.length > 2000) return res.status(429).json({ error: 'Please try later' });
   V.push({ id: newId(), name, email, services, t: Date.now() }); saveDb(); res.json({ ok: true }); });
 // personal notes from Radhika, shown at the top of the home page only on the phone where that person is signed in
-const HOME_NOTES = [[/naveen/i, 'Hi Naveen, your profile is under investigation by the Core Committee, and your access is on hold until it is complete. – Radhika Hegde, Event Coordinator', 'Naveen', 'hold', '⏸ On hold · under investigation'],
+const HOME_NOTES = [[/naveen/i, 'Hi Naveen, your profile is under investigation by the Core Committee, and your access is on hold until it is complete. Discussions are still going on, so please wait for the Core Committee\'s decision; we will announce it within 1 day. – Radhika Hegde, Event Coordinator', 'Naveen', 'hold', '⏸ On hold · under investigation'],
   [/kishore/i, 'Hi Kishore, you are not eligible for the stay management role, as you are already part of the Core Committee. – Radhika Hegde, Event Coordinator', 'Kishore', 'no', '✕ Not eligible']];
 app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store'); const name = str(req.get('x-call-user'), 60), pass = String(req.get('x-call-code') || '');
   const u = callUsers().find(x => x.name.toLowerCase() === name.toLowerCase() && x.pass === pass); const n = u && HOME_NOTES.find(([re]) => re.test(u.name));
