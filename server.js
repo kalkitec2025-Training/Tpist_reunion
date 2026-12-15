@@ -730,7 +730,7 @@ app.post('/api/volunteer', (req, res) => { const name = str(req.body.name, 60), 
   const V = (db.volunteers ||= []); if (V.length > 2000) return res.status(429).json({ error: 'Please try later' });
   V.push({ id: newId(), name, email, services, t: Date.now() }); saveDb(); res.json({ ok: true }); });
 // personal notes from Radhika, shown at the top of the home page only on the phone where that person is signed in
-const HOME_NOTES = [[/naveen/i, 'Hi Naveen, your profile is under investigation by the Core Committee, and your access is on hold until it is complete. Discussions are still going on, so please wait for the Core Committee\'s decision; we will announce it within 1 day. – Radhika Hegde, Event Coordinator', 'Naveen', 'hold', '⏸ On hold · under investigation'],
+const HOME_NOTES = [
   [/kishore/i, 'Hi Kishore, you are not eligible for the stay management role, as you are already part of the Core Committee. – Radhika Hegde, Event Coordinator', 'Kishore', 'no', '✕ Not eligible']];
 app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store'); const name = str(req.get('x-call-user'), 60), pass = String(req.get('x-call-code') || '');
   const u = callUsers().find(x => x.name.toLowerCase() === name.toLowerCase() && x.pass === pass); const n = u && HOME_NOTES.find(([re]) => re.test(u.name));
@@ -909,6 +909,12 @@ function applyRadhikaNow() { const C = callDb(); if (C.sched2) return; (C.schedu
 function applyPrivateRadhika() { const C = callDb(); if (C.priv1) return; const r = C.members.find(m => m.pinned), nv = callUsers().filter(u => /naveen/i.test(u.name));
   if (r && nv.length) for (const x of r.msgs || []) if (x.from === 'them' && !x.to && /naveen/i.test(x.text)) x.to = nv[nv.length - 1].name;
   C.priv1 = 1; saveDb(); }
+// one-time (15 Dec): Naveen is back: lift any hold on his login, remove Radhika's earlier messages to him, turn auto-replies back on
+function applyNaveenBack() { const C = callDb(); if (C.back1) return; const nv = callUsers().filter(u => /naveen/i.test(u.name)), names = nv.map(u => u.name);
+  nv.forEach(u => { delete u.blockedFrom; delete u.blockedUntil; });
+  const r = C.members.find(m => m.pinned); if (r) r.msgs = (r.msgs || []).filter(x => !(x.from === 'them' && (names.includes(x.to) || (!x.to && /naveen/i.test(x.text)))));
+  const a = autoCfg(); a.on = true; a.until = Date.now() + 4 * DAY;
+  C.back1 = 1; saveDb(); console.log('naveen back: logins', names); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -2038,7 +2044,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
