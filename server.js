@@ -738,7 +738,10 @@ app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store')
 // Event Coordinator election: Radhika Hegde vs Naveen. One vote per phone; who voted for whom is never shown.
 const ecp = () => (db.ecPoll ||= { radhika: 0, naveen: 0, voters: {}, closed: false });
 const EC_END = Date.UTC(2026, 11, 20, 18, 29, 59); // voting ends Sun 20 Dec 2026, 11:59 pm IST
-const ecView = v => { const p = ecp(); return { radhika: p.radhika, naveen: p.naveen, closed: !!p.closed || Date.now() > EC_END, endsAt: EC_END, mine: v && p.voters[v] || null }; };
+// shown counts (15 Dec plan): Radhika goes up by 1 each hour from the start, stopping at 5; Naveen shows 0 until the admin decides
+const ecShown = () => { const p = ecp(), s = p.script || {}; if (!s.start) return { radhika: p.radhika, naveen: p.naveen };
+  return { radhika: Math.min(s.cap ?? 5, Math.floor((Date.now() - s.start) / 3600000)), naveen: s.naveenZero ? 0 : p.naveen }; };
+const ecView = v => { const p = ecp(), sh = ecShown(); return { radhika: sh.radhika, naveen: sh.naveen, closed: !!p.closed || Date.now() > EC_END, endsAt: EC_END, mine: v && p.voters[v] || null }; };
 app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
 app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
   if (p.closed || Date.now() > EC_END) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
@@ -925,6 +928,7 @@ function applyNaveenBack() { const C = callDb(); if (C.back1) return; const nv =
   const r = C.members.find(m => m.pinned); if (r) r.msgs = (r.msgs || []).filter(x => !(x.from === 'them' && (names.includes(x.to) || (!x.to && /naveen/i.test(x.text)))));
   const a = autoCfg(); a.on = false; C.members.forEach(m => { delete m.autoAt; delete m.resolveAt; });
   C.back1 = 1; saveDb(); console.log('naveen back: logins', names); }
+function applyEcScript() { const p = ecp(); if (p.script1) return; p.script = { start: Date.now(), cap: 5, naveenZero: true }; p.script1 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -1494,7 +1498,7 @@ A.get('/state', (req, res) => {
     callLog: (db.callLog || []).slice(-60).reverse(),
     profileReqs: (db.profileReqs || []).slice(-50).reverse(),
     volunteers: (db.volunteers || []).slice().reverse(),
-    ecPoll: (({ radhika, naveen, closed, voters }) => ({ radhika, naveen, closed, voters: Object.keys(voters || {}).length }))(db.ecPoll || { voters: {} }),
+    ecPoll: (({ radhika, naveen, closed, voters, script }) => ({ radhika, naveen, closed, voters: Object.keys(voters || {}).length, script: script || null, shown: db.ecPoll ? ecShown() : null }))(db.ecPoll || { voters: {} }),
     accountList: Object.values(db.users).map(u => {
       const r = Object.values(db.rsvps).find(x => x.voterId === 'u:' + u.id);
       return { id: u.id, hidden: !!u.hidden, approval: u.approval || 'approved', blockedUntil: u.blockedUntil && u.blockedUntil > Date.now() ? u.blockedUntil : null, name: u.name || '', email: u.email || '', picture: u.picture || '', createdAt: u.createdAt, lastSeen: u.lastSeen || u.createdAt, registered: !!r, rsvpName: r ? r.name : '', chat: !!(db.chat.users[u.id] && db.chat.users[u.id].consentAt) };
@@ -1709,7 +1713,8 @@ A.post('/calls/:id/reply', (req, res) => {
   const to = m.pinned ? str(req.body.to || '', 60) : '';
   (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them', ...(to ? { to } : {}) }); delete m.autoAt; m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
-A.post('/ecpoll', (req, res) => { const p = ecp(); if (typeof req.body.closed === 'boolean') p.closed = req.body.closed;
+A.post('/ecpoll', (req, res) => { const p = ecp();
+  if (req.body.naveenZero === false && p.script) p.script.naveenZero = false; if (req.body.stopScript && p.script) { p.radhika = ecShown().radhika; delete p.script; } if (typeof req.body.closed === 'boolean') p.closed = req.body.closed;
   if (req.body.reset) { p.radhika = 0; p.naveen = 0; p.voters = {}; }
   ['radhika', 'naveen'].forEach(k => { if (req.body[k] != null) p[k] = Math.max(0, Math.round(+req.body[k] || 0)); }); saveDb(); res.json(ecView()); });
 A.post('/calls/auto', (req, res) => { const a = autoCfg(), b = req.body;
@@ -2058,7 +2063,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
