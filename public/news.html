@@ -6,7 +6,7 @@
 <title>Notice · TPIST Silver Jubilee Reunion</title>
 <meta name="theme-color" content="#0F1B2D">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing:border-box; }
   :root { --ink:#0F1B2D; --mut:#5B6475; --line:#E6E1D8; --paper:#F7F4EE; --card:#FFFFFF; --teal:#0E7C7B; --silver:linear-gradient(135deg,#F4F6F8 0%,#C3CAD3 45%,#8D97A6 100%); }
@@ -80,27 +80,24 @@
   .pnote { margin-bottom:14px; border:1.5px solid #FCA5A5; background:#FFF5F5; } .pn { display:flex; align-items:center; gap:10px; } .pn img { width:40px; height:40px; border-radius:50%; object-fit:cover; } .pn b { display:block; font-size:15px; } .pn small { color:#B91C1C; font-size:12.5px; font-weight:600; }
   .pnote p { margin:10px 0 0; font-size:15px; line-height:1.6; color:#1F2937; }
   .rav { width:40px; height:40px; border-radius:50%; background:#EC4899; color:#fff; display:grid; place-items:center; font-weight:800; flex:none; }
-  .elec { margin-top:14px; border-radius:22px; padding:20px 16px 18px; color:#fff; background:radial-gradient(120% 90% at 0% 0%, #BE185D 0%, rgba(190,24,93,0) 55%), radial-gradient(120% 90% at 100% 0%, #0E7C7B 0%, rgba(14,124,123,0) 55%), #0F1B2D; box-shadow:0 14px 36px rgba(15,27,45,.25); position:relative; overflow:hidden; }
-  .eh { text-align:center; } .eh h2 { color:#fff; font-size:23px; margin-top:4px; } .eh p { margin:6px 0 0; color:#B9C4D2; font-size:13px; }
-  .lab2 { margin-top:10px; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#FBCFE8; }
-  .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 11px; border-radius:99px; background:rgba(34,197,94,.16); color:#86EFAC; border:1px solid rgba(134,239,172,.35); }
+  .elec { position:relative; margin-top:14px; border-radius:22px; overflow:hidden; color:#fff; background:#0F1B2D; box-shadow:0 14px 36px rgba(15,27,45,.25); }
+  .sp { position:absolute; inset:0; } .sp-l { background:#DB2777; clip-path:polygon(0 0, 62% 0, 38% 100%, 0 100%); } .sp-r { background:#0D9488; clip-path:polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+  .ein { position:relative; padding:20px 18px 18px; display:flex; flex-direction:column; }
+  .eh { text-align:center; } .lab2 { margin:12px 0 0; font-size:11.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; opacity:.92; }
+  .eh h2 { margin:6px 0 0; color:#fff; font-family:'Archivo Black', Inter, sans-serif; font-size:30px; line-height:1.05; text-transform:uppercase; letter-spacing:.01em; }
+  .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 11px; border-radius:99px; background:rgba(15,27,45,.45); color:#BBF7D0; border:1px solid rgba(187,247,208,.4); }
   .live i { width:8px; height:8px; border-radius:50%; background:#22C55E; animation:pulse 1.4s infinite; }
-  .vs { display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; gap:6px; margin-top:18px; }
-  .cand { text-align:center; padding:14px 6px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); min-width:0; transition:transform .2s; }
-  .cand.mine { border-color:#FDE68A; box-shadow:0 0 0 2px rgba(253,230,138,.35); }
-  .cav { width:84px; height:84px; margin:0 auto; border-radius:50%; overflow:hidden; border:3px solid rgba(255,255,255,.85); box-shadow:0 6px 18px rgba(0,0,0,.35); }
-  .cand[data-c=radhika] .cav { border-color:#F9A8D4; } .cand[data-c=naveen] .cav { border-color:#5EEAD4; }
-  .cav img { width:100%; height:100%; object-fit:cover; } .cav.none { background:#334155; display:grid; place-items:end center; } .cav.none svg { width:62px; height:62px; fill:#94A3B8; margin-bottom:-4px; }
-  .cand b { display:block; margin-top:10px; font-size:15.5px; } .cand small { display:block; color:#9FB0C3; font-size:11.5px; margin-top:2px; }
-  .cnt em, .etot em { font-style:normal; }
-  .cnt { margin-top:8px; font-size:13px; color:#CBD5E1; } .cnt span { font-family:Fraunces, serif; font-size:28px; font-weight:700; color:#fff; display:block; line-height:1.1; }
-  .vbtn { margin-top:10px; width:100%; font:inherit; font-size:13.5px; font-weight:800; padding:10px 6px; border-radius:12px; border:0; cursor:pointer; color:#0F1B2D; }
-  .cand[data-c=radhika] .vbtn { background:#F9A8D4; } .cand[data-c=naveen] .vbtn { background:#5EEAD4; }
-  .vbtn:disabled { opacity:.55; cursor:default; }
-  .vsb { align-self:center; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-family:Fraunces, serif; font-weight:700; font-size:17px; color:#0F1B2D; background:linear-gradient(135deg,#FDE68A,#F59E0B); box-shadow:0 0 0 4px rgba(253,230,138,.2), 0 0 22px rgba(245,158,11,.55); animation:glow 2s ease-in-out infinite; }
-  @keyframes glow { 50% { box-shadow:0 0 0 6px rgba(253,230,138,.12), 0 0 32px rgba(245,158,11,.8); transform:scale(1.06); } }
-  .ebar { display:flex; height:10px; border-radius:99px; overflow:hidden; margin-top:16px; background:rgba(255,255,255,.1); } .ebar i { display:block; height:100%; transition:width .8s ease; } #ebR { background:#F472B6; } #ebN { background:#2DD4BF; }
-  .etot { text-align:center; margin-top:8px; font-size:13px; color:#B9C4D2; } .etot span { color:#fff; font-weight:800; }
+  .pair { display:flex; justify-content:space-between; margin-top:24px; } .pair > * { width:46%; text-align:center; }
+  .cand { border-radius:18px; padding:8px 0; transition:box-shadow .2s; } .cand.mine { box-shadow:0 0 0 3px #FDE68A; background:rgba(15,27,45,.22); }
+  .cav { width:96px; height:96px; margin:0 auto; border-radius:50%; overflow:hidden; border:3px solid #fff; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+  .cav img { width:100%; height:100%; object-fit:cover; } .cav.none { background:rgba(255,255,255,.18); display:grid; place-items:end center; } .cav.none svg { fill:rgba(255,255,255,.75); margin-bottom:-4px; }
+  .cand b { display:block; margin-top:12px; font-weight:800; font-size:17px; } .cand small { display:block; margin-top:2px; font-size:12px; opacity:.88; }
+  .vsb { align-self:center; margin-top:12px; width:64px; height:64px; border-radius:50%; background:#0F1B2D; border:3px solid #FDE68A; display:grid; place-items:center; font-family:'Archivo Black', sans-serif; font-size:22px; color:#FDE68A; animation:glow 2s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow:0 0 26px rgba(253,230,138,.7); transform:scale(1.07); } }
+  .pair.nums { margin-top:12px; } .nums p { margin:0; } .nums span { display:block; font-family:'Archivo Black', sans-serif; font-size:44px; line-height:1; } .nums em { font-style:normal; font-size:12px; font-weight:600; opacity:.88; }
+  .btns { display:flex; gap:10px; margin-top:20px; } .vbtn { flex:1; min-height:50px; font:inherit; font-weight:800; font-size:14.5px; border:0; border-radius:14px; background:#fff; cursor:pointer; }
+  .vbtn.r { color:#BE185D; } .vbtn.n { color:#0F766E; } .vbtn:disabled { opacity:.7; cursor:default; }
+  .etot { margin:10px 0 0; text-align:center; font-size:12.5px; opacity:.92; } .etot span { font-weight:800; } .etot em { font-style:normal; }
   .rnote { margin-top:14px; padding:14px; border-radius:14px; background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.4); } .rnote .rb { display:flex; gap:8px; margin-top:10px; } .rnote button { flex:1; font:inherit; font-weight:700; padding:9px; border-radius:10px; border:0; background:#2DD4BF; } .rnote button.n { background:rgba(255,255,255,.14); color:#fff; }
   .who span { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#EC4899; color:#fff; font-weight:800; margin-right:6px; }
 </style>
@@ -131,14 +128,19 @@
   </section>
 
   <section class="elec" id="elec">
-    <div class="eh"><span class="live"><i></i>Voting open</span><div class="lab2">Event Coordinator election</div><h2>Who should lead the reunion?</h2><p>Your vote is secret. One vote per phone.</p></div>
-    <div class="vs">
-      <div class="cand" data-c="radhika"><div class="cav none"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div><b>Radhika Hegde</b><small>Current Event Coordinator</small><div class="cnt"><span id="vR">0</span><em id="vRl">votes</em></div><button type="button" class="vbtn" data-vote="radhika">Vote Radhika</button></div>
+    <div class="sp sp-l"></div><div class="sp sp-r"></div>
+    <div class="ein">
+      <div class="eh"><span class="live"><i></i>Voting open</span><p class="lab2">Event Coordinator election</p><h2>Pick a side</h2></div>
+      <div class="pair">
+        <div class="cand" data-c="radhika"><div class="cav none"><svg viewBox="0 0 24 24" width="70" height="70" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div><b>Radhika Hegde</b><small>Current coordinator</small></div>
+        <div class="cand" data-c="naveen"><div class="cav"><img src="/fighters/naveen.jpg" alt="Naveen"></div><b>Naveen</b><small>Batchmate</small></div>
+      </div>
       <div class="vsb">VS</div>
-      <div class="cand" data-c="naveen"><div class="cav"><img src="/fighters/naveen.jpg" alt=""></div><b>Naveen</b><small>Batchmate</small><div class="cnt"><span id="vN">0</span><em id="vNl">votes</em></div><button type="button" class="vbtn" data-vote="naveen">Vote Naveen</button></div>
+      <div class="pair nums"><p><span id="vR">0</span><em id="vRl">votes</em></p><p><span id="vN">0</span><em id="vNl">votes</em></p></div>
+      <div class="btns"><button type="button" class="vbtn r" data-vote="radhika">Vote Radhika</button><button type="button" class="vbtn n" data-vote="naveen">Vote Naveen</button></div>
+      <p class="etot">Secret vote · one per phone · <span id="vT">0</span> <em id="vTl">votes</em> so far</p>
+      <div hidden><i id="ebR"></i><i id="ebN"></i></div>
     </div>
-    <div class="ebar"><i id="ebR" style="width:50%"></i><i id="ebN" style="width:50%"></i></div>
-    <div class="etot"><span id="vT">0</span> <em id="vTl">votes</em> so far</div>
   </section>
 
   <section class="card sec vol" id="vol">
