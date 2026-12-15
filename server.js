@@ -909,11 +909,11 @@ function applyRadhikaNow() { const C = callDb(); if (C.sched2) return; (C.schedu
 function applyPrivateRadhika() { const C = callDb(); if (C.priv1) return; const r = C.members.find(m => m.pinned), nv = callUsers().filter(u => /naveen/i.test(u.name));
   if (r && nv.length) for (const x of r.msgs || []) if (x.from === 'them' && !x.to && /naveen/i.test(x.text)) x.to = nv[nv.length - 1].name;
   C.priv1 = 1; saveDb(); }
-// one-time (15 Dec): Naveen is back: lift any hold on his login, remove Radhika's earlier messages to him, turn auto-replies back on
+// one-time (15 Dec): Naveen is back: lift any hold on his login, remove Radhika's earlier messages to him; auto-replies stay off
 function applyNaveenBack() { const C = callDb(); if (C.back1) return; const nv = callUsers().filter(u => /naveen/i.test(u.name)), names = nv.map(u => u.name);
   nv.forEach(u => { delete u.blockedFrom; delete u.blockedUntil; });
   const r = C.members.find(m => m.pinned); if (r) r.msgs = (r.msgs || []).filter(x => !(x.from === 'them' && (names.includes(x.to) || (!x.to && /naveen/i.test(x.text)))));
-  const a = autoCfg(); a.on = true; a.until = Date.now() + 4 * DAY;
+  const a = autoCfg(); a.on = false; C.members.forEach(m => { delete m.autoAt; delete m.resolveAt; });
   C.back1 = 1; saveDb(); console.log('naveen back: logins', names); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
