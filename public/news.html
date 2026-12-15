@@ -87,6 +87,9 @@
   .eh h2 { margin:6px 0 0; color:#fff; font-family:'Archivo Black', Inter, sans-serif; font-size:30px; line-height:1.05; text-transform:uppercase; letter-spacing:.01em; }
   .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 11px; border-radius:99px; background:rgba(15,27,45,.45); color:#BBF7D0; border:1px solid rgba(187,247,208,.4); }
   .live i { width:8px; height:8px; border-radius:50%; background:#22C55E; animation:pulse 1.4s infinite; }
+  .ecd { margin-top:12px; } .ecd small { display:block; font-size:12.5px; font-weight:700; opacity:.95; }
+  .ecdt { display:flex; justify-content:center; gap:6px; margin-top:8px; } .ecdt span { min-width:56px; padding:6px 4px 5px; border-radius:12px; background:rgba(15,27,45,.55); border:1px solid rgba(255,255,255,.22); font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.95; }
+  .ecdt b { display:block; font-family:'Archivo Black', sans-serif; font-size:22px; line-height:1.1; letter-spacing:0; color:#FDE68A; }
   .pair { display:flex; justify-content:space-between; margin-top:24px; } .pair > * { width:46%; text-align:center; }
   .cand { border-radius:18px; padding:8px 0; transition:box-shadow .2s; } .cand.mine { box-shadow:0 0 0 3px #FDE68A; background:rgba(15,27,45,.22); }
   .cav { width:96px; height:96px; margin:0 auto; border-radius:50%; overflow:hidden; border:3px solid #fff; box-shadow:0 6px 18px rgba(0,0,0,.25); }
@@ -130,7 +133,8 @@
   <section class="elec" id="elec">
     <div class="sp sp-l"></div><div class="sp sp-r"></div>
     <div class="ein">
-      <div class="eh"><span class="live"><i></i>Voting open</span><p class="lab2">Event Coordinator election</p><h2>Pick a side</h2></div>
+      <div class="eh"><span class="live"><i></i>Voting open</span><p class="lab2">Event Coordinator election</p><h2>Pick a side</h2>
+        <div class="ecd"><small id="ecEnd">Voting ends Sun, 20 Dec · 11:59 pm</small><div class="ecdt" id="ecT"><span><b id="cdD">0</b>days</span><span><b id="cdH">00</b>hrs</span><span><b id="cdM">00</b>min</span><span><b id="cdS">00</b>sec</span></div></div></div>
       <div class="pair">
         <div class="cand" data-c="radhika"><div class="cav none"><svg viewBox="0 0 24 24" width="70" height="70" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div><b>Radhika Hegde</b><small>Current coordinator</small></div>
         <div class="cand" data-c="naveen"><div class="cav"><img src="/fighters/naveen.jpg" alt="Naveen"></div><b>Naveen</b><small>Batchmate</small></div>
@@ -182,7 +186,13 @@
     document.getElementById('vR').textContent = r; document.getElementById('vN').textContent = n; document.getElementById('vT').textContent = t; document.getElementById('vRl').textContent = r === 1 ? 'vote' : 'votes'; document.getElementById('vNl').textContent = n === 1 ? 'vote' : 'votes'; document.getElementById('vTl').textContent = t === 1 ? 'vote' : 'votes';
     document.getElementById('ebR').style.width = (t ? r / t * 100 : 50) + '%'; document.getElementById('ebN').style.width = (t ? n / t * 100 : 50) + '%';
     if (d.mine) { document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = b.dataset.vote === d.mine ? '✓ Your vote' : 'Voted'; }); document.querySelectorAll('.cand').forEach(c => c.classList.toggle('mine', c.dataset.c === d.mine)); }
-    if (d.closed) document.querySelector('.live').innerHTML = 'Voting closed'; };
+    if (d.endsAt) END = d.endsAt;
+    if (d.closed) { document.querySelector('.live').innerHTML = 'Voting closed'; document.getElementById('ecEnd').textContent = 'Voting has ended'; if (!d.mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; }); } };
+  let END = Date.UTC(2026, 11, 20, 18, 29, 59);
+  const tick = () => { const ms = Math.max(0, END - Date.now()), p = n => String(n).padStart(2, '0');
+    document.getElementById('cdD').textContent = Math.floor(ms / 864e5); document.getElementById('cdH').textContent = p(Math.floor(ms / 36e5) % 24);
+    document.getElementById('cdM').textContent = p(Math.floor(ms / 6e4) % 60); document.getElementById('cdS').textContent = p(Math.floor(ms / 1e3) % 60); };
+  tick(); setInterval(tick, 1000);
   const load = () => fetch('/api/ecpoll?v=' + encodeURIComponent(id), { cache: 'no-store' }).then(r => r.json()).then(show).catch(() => {});
   document.getElementById('elec').addEventListener('click', async e => { const b = e.target.closest('[data-vote]'); if (!b || b.disabled) return;
     if (!confirm('Vote for ' + (b.dataset.vote === 'radhika' ? 'Radhika Hegde' : 'Naveen') + '? You can vote only once.')) return;

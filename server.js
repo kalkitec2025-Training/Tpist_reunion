@@ -737,10 +737,11 @@ app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store')
   res.json(n ? { note: n[1], me: { name: n[2], kind: n[3], label: n[4] } } : {}); });
 // Event Coordinator election: Radhika Hegde vs Naveen. One vote per phone; who voted for whom is never shown.
 const ecp = () => (db.ecPoll ||= { radhika: 0, naveen: 0, voters: {}, closed: false });
-const ecView = v => { const p = ecp(); return { radhika: p.radhika, naveen: p.naveen, closed: !!p.closed, mine: v && p.voters[v] || null }; };
+const EC_END = Date.UTC(2026, 11, 20, 18, 29, 59); // voting ends Sun 20 Dec 2026, 11:59 pm IST
+const ecView = v => { const p = ecp(); return { radhika: p.radhika, naveen: p.naveen, closed: !!p.closed || Date.now() > EC_END, endsAt: EC_END, mine: v && p.voters[v] || null }; };
 app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
 app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
-  if (p.closed) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
+  if (p.closed || Date.now() > EC_END) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
   if (!v || !['radhika', 'naveen'].includes(c)) return res.status(400).json({ ...ecView(v), error: 'Invalid vote' });
   if (!p.voters[v] && Object.keys(p.voters).length < 5000) { p.voters[v] = c; p[c]++; saveDb(); }
   res.json(ecView(v)); });
