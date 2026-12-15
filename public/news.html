@@ -181,7 +181,7 @@
   <div class="sign">With warm regards,<br><b>Core Committee</b> · TPIST Silver Jubilee Reunion</div>
 </main>
 <script>
-(() => { let id = ''; try { id = localStorage.getItem('ecVoter') || ''; if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ecVoter', id); } } catch (e) {}
+(() => { let id = '', CU = '', CC = ''; try { CU = localStorage.getItem('callBy') || ''; CC = localStorage.getItem('callCode') || ''; } catch (e) {} const IS_NV = /naveen/i.test(CU); try { id = localStorage.getItem('ecVoter') || ''; if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ecVoter', id); } } catch (e) {}
   const show = d => { const r = d.radhika || 0, n = d.naveen || 0, t = r + n;
     document.getElementById('vR').textContent = r; document.getElementById('vN').textContent = n; document.getElementById('vT').textContent = t; document.getElementById('vRl').textContent = r === 1 ? 'vote' : 'votes'; document.getElementById('vNl').textContent = n === 1 ? 'vote' : 'votes'; document.getElementById('vTl').textContent = t === 1 ? 'vote' : 'votes';
     document.getElementById('ebR').style.width = (t ? r / t * 100 : 50) + '%'; document.getElementById('ebN').style.width = (t ? n / t * 100 : 50) + '%';
@@ -194,10 +194,10 @@
     document.getElementById('cdM').textContent = p(Math.floor(ms / 6e4) % 60); document.getElementById('cdS').textContent = p(Math.floor(ms / 1e3) % 60); };
   tick(); setInterval(tick, 1000);
   const load = () => fetch('/api/ecpoll?v=' + encodeURIComponent(id), { cache: 'no-store' }).then(r => r.json()).then(show).catch(() => {});
-  document.getElementById('elec').addEventListener('click', async e => { const b = e.target.closest('[data-vote]'); if (!b || b.disabled || NOVOTE) return;
+  document.getElementById('elec').addEventListener('click', async e => { const b = e.target.closest('[data-vote]'); if (!b || b.disabled || NOVOTE || IS_NV) return;
     if (!confirm('Vote for ' + (b.dataset.vote === 'radhika' ? 'Radhika Hegde' : 'Naveen') + '? You can vote only once.')) return;
     document.querySelectorAll('.vbtn').forEach(x => x.disabled = true);
-    try { const r = await fetch('/api/ecpoll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ c: b.dataset.vote, v: id }) }); show(await r.json()); } catch (err) { load(); } });
+    try { const r = await fetch('/api/ecpoll', { method: 'POST', headers: { 'content-type': 'application/json', ...(CU && CU !== 'Admin' ? { 'x-call-user': CU, 'x-call-code': CC } : {}) }, body: JSON.stringify({ c: b.dataset.vote, v: id }) }); show(await r.json()); } catch (err) { load(); } });
   load(); setInterval(load, 20000); })();
 (async () => { let u = '', c = ''; try { u = localStorage.getItem('callBy') || ''; c = localStorage.getItem('callCode') || ''; } catch (e) {}
   if (!u || !c || u === 'Admin') return;
