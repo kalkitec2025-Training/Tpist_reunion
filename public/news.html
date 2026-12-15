@@ -98,7 +98,7 @@
   .vsb { align-self:center; margin-top:12px; width:64px; height:64px; border-radius:50%; background:#0F1B2D; border:3px solid #FDE68A; display:grid; place-items:center; font-family:'Archivo Black', sans-serif; font-size:22px; color:#FDE68A; animation:glow 2s ease-in-out infinite; }
   @keyframes glow { 50% { box-shadow:0 0 26px rgba(253,230,138,.7); transform:scale(1.07); } }
   .pair.nums { margin-top:12px; } .nums p { margin:0; } .nums span { display:block; font-family:'Archivo Black', sans-serif; font-size:44px; line-height:1; } .nums em { font-style:normal; font-size:12px; font-weight:600; opacity:.88; }
-  .btns { display:flex; gap:10px; margin-top:20px; } .vbtn { flex:1; min-height:50px; font:inherit; font-weight:800; font-size:14.5px; border:0; border-radius:14px; background:#fff; cursor:pointer; }
+  .btns { display:flex; gap:10px; margin-top:20px; } .btns[hidden] { display:none; } .vbtn { flex:1; min-height:50px; font:inherit; font-weight:800; font-size:14.5px; border:0; border-radius:14px; background:#fff; cursor:pointer; }
   .vbtn.r { color:#BE185D; } .vbtn.n { color:#0F766E; } .vbtn:disabled { opacity:.7; cursor:default; }
   .etot { margin:10px 0 0; text-align:center; font-size:12.5px; opacity:.92; } .etot span { font-weight:800; } .etot em { font-style:normal; }
   .rnote { margin-top:14px; padding:14px; border-radius:14px; background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.4); } .rnote .rb { display:flex; gap:8px; margin-top:10px; } .rnote button { flex:1; font:inherit; font-weight:700; padding:9px; border-radius:10px; border:0; background:#2DD4BF; } .rnote button.n { background:rgba(255,255,255,.14); color:#fff; }
@@ -141,7 +141,7 @@
       </div>
       <div class="vsb">VS</div>
       <div class="pair nums"><p><span id="vR">0</span><em id="vRl">votes</em></p><p><span id="vN">0</span><em id="vNl">votes</em></p></div>
-      <div class="btns"><button type="button" class="vbtn r" data-vote="radhika">Vote Radhika</button><button type="button" class="vbtn n" data-vote="naveen">Vote Naveen</button></div>
+      <div class="btns" hidden><button type="button" class="vbtn r" data-vote="radhika">Vote Radhika</button><button type="button" class="vbtn n" data-vote="naveen">Vote Naveen</button></div>
       <p class="etot">Secret vote · one per phone · <span id="vT">0</span> <em id="vTl">votes</em> so far</p>
       <div hidden><i id="ebR"></i><i id="ebN"></i></div>
     </div>
@@ -186,7 +186,7 @@
     document.getElementById('vR').textContent = r; document.getElementById('vN').textContent = n; document.getElementById('vT').textContent = t; document.getElementById('vRl').textContent = r === 1 ? 'vote' : 'votes'; document.getElementById('vNl').textContent = n === 1 ? 'vote' : 'votes'; document.getElementById('vTl').textContent = t === 1 ? 'vote' : 'votes';
     document.getElementById('ebR').style.width = (t ? r / t * 100 : 50) + '%'; document.getElementById('ebN').style.width = (t ? n / t * 100 : 50) + '%';
     if (d.mine) { document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = b.dataset.vote === d.mine ? '✓ Your vote' : 'Voted'; }); document.querySelectorAll('.cand').forEach(c => c.classList.toggle('mine', c.dataset.c === d.mine)); }
-    if (d.endsAt) END = d.endsAt;
+    if (d.endsAt) END = d.endsAt; document.querySelector('.btns').hidden = !!d.noVote;
     if (d.closed) { document.querySelector('.live').innerHTML = 'Voting closed'; document.getElementById('ecEnd').textContent = 'Voting has ended'; if (!d.mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; }); } };
   let END = Date.UTC(2026, 11, 20, 18, 29, 59);
   const tick = () => { const ms = Math.max(0, END - Date.now()), p = n => String(n).padStart(2, '0');
