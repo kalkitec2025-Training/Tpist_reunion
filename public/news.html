@@ -79,6 +79,28 @@
   .vdone { text-align:center; padding:14px 6px 4px; } .vdone b { display:block; font-family:Fraunces, serif; font-size:20px; margin-top:6px; } .vdone p { color:var(--mut); font-size:14.5px; line-height:1.55; margin:6px 0 0; }
   .pnote { margin-bottom:14px; border:1.5px solid #FCA5A5; background:#FFF5F5; } .pn { display:flex; align-items:center; gap:10px; } .pn img { width:40px; height:40px; border-radius:50%; object-fit:cover; } .pn b { display:block; font-size:15px; } .pn small { color:#B91C1C; font-size:12.5px; font-weight:600; }
   .pnote p { margin:10px 0 0; font-size:15px; line-height:1.6; color:#1F2937; }
+  .rav { width:40px; height:40px; border-radius:50%; background:#EC4899; color:#fff; display:grid; place-items:center; font-weight:800; flex:none; }
+  .elec { margin-top:14px; border-radius:22px; padding:20px 16px 18px; color:#fff; background:radial-gradient(120% 90% at 0% 0%, #BE185D 0%, rgba(190,24,93,0) 55%), radial-gradient(120% 90% at 100% 0%, #0E7C7B 0%, rgba(14,124,123,0) 55%), #0F1B2D; box-shadow:0 14px 36px rgba(15,27,45,.25); position:relative; overflow:hidden; }
+  .eh { text-align:center; } .eh h2 { color:#fff; font-size:23px; margin-top:4px; } .eh p { margin:6px 0 0; color:#B9C4D2; font-size:13px; }
+  .lab2 { margin-top:10px; font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#FBCFE8; }
+  .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 11px; border-radius:99px; background:rgba(34,197,94,.16); color:#86EFAC; border:1px solid rgba(134,239,172,.35); }
+  .live i { width:8px; height:8px; border-radius:50%; background:#22C55E; animation:pulse 1.4s infinite; }
+  .vs { display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; gap:6px; margin-top:18px; }
+  .cand { text-align:center; padding:14px 6px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); min-width:0; transition:transform .2s; }
+  .cand.mine { border-color:#FDE68A; box-shadow:0 0 0 2px rgba(253,230,138,.35); }
+  .cav { width:84px; height:84px; margin:0 auto; border-radius:50%; overflow:hidden; border:3px solid rgba(255,255,255,.85); box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  .cand[data-c=radhika] .cav { border-color:#F9A8D4; } .cand[data-c=naveen] .cav { border-color:#5EEAD4; }
+  .cav img { width:100%; height:100%; object-fit:cover; } .cav.none { background:#334155; display:grid; place-items:end center; } .cav.none svg { width:62px; height:62px; fill:#94A3B8; margin-bottom:-4px; }
+  .cand b { display:block; margin-top:10px; font-size:15.5px; } .cand small { display:block; color:#9FB0C3; font-size:11.5px; margin-top:2px; }
+  .cnt em, .etot em { font-style:normal; }
+  .cnt { margin-top:8px; font-size:13px; color:#CBD5E1; } .cnt span { font-family:Fraunces, serif; font-size:28px; font-weight:700; color:#fff; display:block; line-height:1.1; }
+  .vbtn { margin-top:10px; width:100%; font:inherit; font-size:13.5px; font-weight:800; padding:10px 6px; border-radius:12px; border:0; cursor:pointer; color:#0F1B2D; }
+  .cand[data-c=radhika] .vbtn { background:#F9A8D4; } .cand[data-c=naveen] .vbtn { background:#5EEAD4; }
+  .vbtn:disabled { opacity:.55; cursor:default; }
+  .vsb { align-self:center; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-family:Fraunces, serif; font-weight:700; font-size:17px; color:#0F1B2D; background:linear-gradient(135deg,#FDE68A,#F59E0B); box-shadow:0 0 0 4px rgba(253,230,138,.2), 0 0 22px rgba(245,158,11,.55); animation:glow 2s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow:0 0 0 6px rgba(253,230,138,.12), 0 0 32px rgba(245,158,11,.8); transform:scale(1.06); } }
+  .ebar { display:flex; height:10px; border-radius:99px; overflow:hidden; margin-top:16px; background:rgba(255,255,255,.1); } .ebar i { display:block; height:100%; transition:width .8s ease; } #ebR { background:#F472B6; } #ebN { background:#2DD4BF; }
+  .etot { text-align:center; margin-top:8px; font-size:13px; color:#B9C4D2; } .etot span { color:#fff; font-weight:800; }
   .rnote { margin-top:14px; padding:14px; border-radius:14px; background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.4); } .rnote .rb { display:flex; gap:8px; margin-top:10px; } .rnote button { flex:1; font:inherit; font-weight:700; padding:9px; border-radius:10px; border:0; background:#2DD4BF; } .rnote button.n { background:rgba(255,255,255,.14); color:#fff; }
   .who span { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#EC4899; color:#fff; font-weight:800; margin-right:6px; }
 </style>
@@ -93,12 +115,12 @@
   </div>
 </div></header>
 <main>
-  <section class="card sec pnote" id="pnote" hidden><div class="pn"><img src="/fighters/radhika.jpg" alt=""><div><b>Message from Radhika Hegde</b><small>Event Coordinator · for you</small></div></div><p id="pnText"></p></section>
+  <section class="card sec pnote" id="pnote" hidden><div class="pn"><span class="rav">R</span><div><b>Message from Radhika Hegde</b><small>Event Coordinator · for you</small></div></div><p id="pnText"></p></section>
   <section class="card facts">
     <div class="fr"><span class="ic cal"><i>MAR</i><b>'27</b></span><span class="ic cal" style="margin-left:-6px"><i style="background:#0E7C7B">MAY</i><b>'27</b></span><div><small>When</small><b>March 2027 · May 2027</b><em>Batchmates have opted for one of the two</em></div></div>
     <div class="fr"><span class="ic">📍</span><div><small>Venue</small><b>Radisson Blu Resort</b><em>Rushikonda, Visakhapatnam</em></div><a href="https://www.google.com/maps/search/?api=1&query=Radisson+Blu+Resort+Visakhapatnam" target="_blank" rel="noopener">Map ›</a></div>
     <div class="fr"><span class="ic"><img src="/fighters/santosh.jpg" alt=""></span><div><small>Venue Coordinator</small><b>Santosh Narayanan</b></div><span class="stt on"><i></i>Active</span></div>
-    <div class="fr"><span class="ic"><img src="/fighters/radhika.jpg" alt=""></span><div><small>Event Coordinator</small><b>Radhika Hegde</b></div><span class="stt on"><i></i>Active</span></div>
+    <div class="fr"><span class="ic" style="background:#FCE7F3;color:#BE185D;font-weight:800;font-size:18px">R</span><div><small>Event Coordinator</small><b>Radhika Hegde</b></div><span class="stt on"><i></i>Active</span></div>
     <div class="fr"><span class="ic"><img src="/fighters/pradeep.jpg" alt=""></span><div><small>Transport Coordinator</small><b>Pradeep Lingaraju</b></div><span class="stt on"><i></i>Active</span></div>
     <div class="fr"><span class="ic"><img src="/fighters/naveen.jpg" alt=""></span><div><small>Monitoring the activities</small><b>Naveen</b></div><span class="stt pend"><i></i>Verified · Waiting for approval</span></div>
     <div class="fr"><span class="ic"><img src="/fighters/mohan-bandha.jpg" alt=""></span><div><small>Program Coordinator</small><b>Mohan Bandha</b><em>Core Committee</em></div><span class="stt on"><i></i>Active</span></div>
@@ -106,6 +128,17 @@
     <div class="fr"><span class="ic" style="background:#DCFCE7;color:#15803D;font-weight:800;font-size:18px">N</span><div><small>Hospitality</small><b>Narendra</b></div><span class="stt pend"><i></i>Under review</span></div>
     <div class="fr"><span class="ic" style="background:#EDE9FE;color:#6D28D9;font-weight:800;font-size:18px">M</span><div><small>Photography &amp; skills</small><b>Mahesh</b></div><span class="stt off"><i></i>Not eligible</span></div>
     <div class="fr"><span class="ic" style="background:#E0E7FF;color:#3730A3;font-weight:800;font-size:18px">K</span><div><small>Monitoring the activities</small><b>Kishore</b><em>Core Committee member</em></div><span class="stt off"><i></i>Not eligible</span></div>
+  </section>
+
+  <section class="elec" id="elec">
+    <div class="eh"><span class="live"><i></i>Voting open</span><div class="lab2">Event Coordinator election</div><h2>Who should lead the reunion?</h2><p>Your vote is secret. One vote per phone.</p></div>
+    <div class="vs">
+      <div class="cand" data-c="radhika"><div class="cav none"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div><b>Radhika Hegde</b><small>Current Event Coordinator</small><div class="cnt"><span id="vR">0</span><em id="vRl">votes</em></div><button type="button" class="vbtn" data-vote="radhika">Vote Radhika</button></div>
+      <div class="vsb">VS</div>
+      <div class="cand" data-c="naveen"><div class="cav"><img src="/fighters/naveen.jpg" alt=""></div><b>Naveen</b><small>Batchmate</small><div class="cnt"><span id="vN">0</span><em id="vNl">votes</em></div><button type="button" class="vbtn" data-vote="naveen">Vote Naveen</button></div>
+    </div>
+    <div class="ebar"><i id="ebR" style="width:50%"></i><i id="ebN" style="width:50%"></i></div>
+    <div class="etot"><span id="vT">0</span> <em id="vTl">votes</em> so far</div>
   </section>
 
   <section class="card sec vol" id="vol">
@@ -142,6 +175,18 @@
   <div class="sign">With warm regards,<br><b>Core Committee</b> · TPIST Silver Jubilee Reunion</div>
 </main>
 <script>
+(() => { let id = ''; try { id = localStorage.getItem('ecVoter') || ''; if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ecVoter', id); } } catch (e) {}
+  const show = d => { const r = d.radhika || 0, n = d.naveen || 0, t = r + n;
+    document.getElementById('vR').textContent = r; document.getElementById('vN').textContent = n; document.getElementById('vT').textContent = t; document.getElementById('vRl').textContent = r === 1 ? 'vote' : 'votes'; document.getElementById('vNl').textContent = n === 1 ? 'vote' : 'votes'; document.getElementById('vTl').textContent = t === 1 ? 'vote' : 'votes';
+    document.getElementById('ebR').style.width = (t ? r / t * 100 : 50) + '%'; document.getElementById('ebN').style.width = (t ? n / t * 100 : 50) + '%';
+    if (d.mine) { document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = b.dataset.vote === d.mine ? '✓ Your vote' : 'Voted'; }); document.querySelectorAll('.cand').forEach(c => c.classList.toggle('mine', c.dataset.c === d.mine)); }
+    if (d.closed) document.querySelector('.live').innerHTML = 'Voting closed'; };
+  const load = () => fetch('/api/ecpoll?v=' + encodeURIComponent(id), { cache: 'no-store' }).then(r => r.json()).then(show).catch(() => {});
+  document.getElementById('elec').addEventListener('click', async e => { const b = e.target.closest('[data-vote]'); if (!b || b.disabled) return;
+    if (!confirm('Vote for ' + (b.dataset.vote === 'radhika' ? 'Radhika Hegde' : 'Naveen') + '? You can vote only once.')) return;
+    document.querySelectorAll('.vbtn').forEach(x => x.disabled = true);
+    try { const r = await fetch('/api/ecpoll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ c: b.dataset.vote, v: id }) }); show(await r.json()); } catch (err) { load(); } });
+  load(); setInterval(load, 20000); })();
 (async () => { let u = '', c = ''; try { u = localStorage.getItem('callBy') || ''; c = localStorage.getItem('callCode') || ''; } catch (e) {}
   if (!u || !c || u === 'Admin') return;
   try { const d = await (await fetch('/api/calls/note', { method: 'POST', headers: { 'x-call-user': u, 'x-call-code': c } })).json();

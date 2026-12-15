@@ -735,6 +735,15 @@ const HOME_NOTES = [
 app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store'); const name = str(req.get('x-call-user'), 60), pass = String(req.get('x-call-code') || '');
   const u = callUsers().find(x => x.name.toLowerCase() === name.toLowerCase() && x.pass === pass); const n = u && HOME_NOTES.find(([re]) => re.test(u.name));
   res.json(n ? { note: n[1], me: { name: n[2], kind: n[3], label: n[4] } } : {}); });
+// Event Coordinator election: Radhika Hegde vs Naveen. One vote per phone; who voted for whom is never shown.
+const ecp = () => (db.ecPoll ||= { radhika: 0, naveen: 0, voters: {}, closed: false });
+const ecView = v => { const p = ecp(); return { radhika: p.radhika, naveen: p.naveen, closed: !!p.closed, mine: v && p.voters[v] || null }; };
+app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
+app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
+  if (p.closed) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
+  if (!v || !['radhika', 'naveen'].includes(c)) return res.status(400).json({ ...ecView(v), error: 'Invalid vote' });
+  if (!p.voters[v] && Object.keys(p.voters).length < 5000) { p.voters[v] = c; p[c]++; saveDb(); }
+  res.json(ecView(v)); });
 app.post('/api/confirmed/request', (req, res) => { const name = str(req.body.name, 60), R = (db.profileReqs ||= []);
   if (name && R.length < 1000) { R.push({ name, t: Date.now() }); saveDb(); } res.json({ ok: true }); });
 app.get('/calls', (req, res) => res.sendFile(path.join(__dirname, 'public', 'calls.html')));
@@ -1484,6 +1493,7 @@ A.get('/state', (req, res) => {
     callLog: (db.callLog || []).slice(-60).reverse(),
     profileReqs: (db.profileReqs || []).slice(-50).reverse(),
     volunteers: (db.volunteers || []).slice().reverse(),
+    ecPoll: (({ radhika, naveen, closed, voters }) => ({ radhika, naveen, closed, voters: Object.keys(voters || {}).length }))(db.ecPoll || { voters: {} }),
     accountList: Object.values(db.users).map(u => {
       const r = Object.values(db.rsvps).find(x => x.voterId === 'u:' + u.id);
       return { id: u.id, hidden: !!u.hidden, approval: u.approval || 'approved', blockedUntil: u.blockedUntil && u.blockedUntil > Date.now() ? u.blockedUntil : null, name: u.name || '', email: u.email || '', picture: u.picture || '', createdAt: u.createdAt, lastSeen: u.lastSeen || u.createdAt, registered: !!r, rsvpName: r ? r.name : '', chat: !!(db.chat.users[u.id] && db.chat.users[u.id].consentAt) };
@@ -1698,6 +1708,9 @@ A.post('/calls/:id/reply', (req, res) => {
   const to = m.pinned ? str(req.body.to || '', 60) : '';
   (m.msgs ||= []).push({ text, by: m.name, t: Date.now(), from: 'them', ...(to ? { to } : {}) }); delete m.autoAt; m.unreadAdmin = 0; m.updatedAt = Date.now(); saveDb(); res.json({ ok: true });
 });
+A.post('/ecpoll', (req, res) => { const p = ecp(); if (typeof req.body.closed === 'boolean') p.closed = req.body.closed;
+  if (req.body.reset) { p.radhika = 0; p.naveen = 0; p.voters = {}; }
+  ['radhika', 'naveen'].forEach(k => { if (req.body[k] != null) p[k] = Math.max(0, Math.round(+req.body[k] || 0)); }); saveDb(); res.json(ecView()); });
 A.post('/calls/auto', (req, res) => { const a = autoCfg(), b = req.body;
   if (typeof b.on === 'boolean') { if (b.on && (!a.on || Date.now() > (a.until || 0))) a.until = Date.now() + 4 * DAY; a.on = b.on; }
   if (b.days) a.until = Date.now() + Math.max(1, Math.min(30, +b.days)) * DAY;
