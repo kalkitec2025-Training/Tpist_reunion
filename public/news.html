@@ -101,6 +101,13 @@
   .btns { display:flex; gap:10px; margin-top:20px; } .btns[hidden] { display:none; } .vbtn { flex:1; min-height:50px; font:inherit; font-weight:800; font-size:14.5px; border:0; border-radius:14px; background:#fff; cursor:pointer; }
   .vbtn.r { color:#BE185D; } .vbtn.n { color:#0F766E; } .vbtn:disabled { opacity:.7; cursor:default; }
   .etot { margin:10px 0 0; text-align:center; font-size:12.5px; opacity:.92; } .etot span { font-weight:800; } .etot em { font-style:normal; }
+  .ktchip { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:536px; margin:0 auto; z-index:50; display:flex; align-items:center; gap:10px; padding:10px 6px 10px 12px; border-radius:16px; background:#0F1B2D; color:#fff; box-shadow:0 12px 28px rgba(15,27,45,.35); animation:ktup .35s ease; }
+  .ktchip[hidden] { display:none; } @keyframes ktup { from { transform:translateY(30px); opacity:0; } }
+  .ktchip img { width:36px; height:36px; flex:none; border-radius:8px; }
+  .ktt { flex:1; min-width:0; color:#fff; text-decoration:none; } .ktt b { display:block; font-size:13.5px; } .ktt span { display:block; margin-top:1px; font-size:12px; line-height:1.3; color:#A5B4C6; }
+  .ktf { min-height:44px; padding:0 12px; display:flex; align-items:center; text-align:center; line-height:1.15; border-radius:10px; background:#22C55E; color:#052E16; font-weight:800; font-size:12.5px; text-decoration:none; flex:none; }
+  .ktx { width:36px; height:44px; flex:none; border:0; background:transparent; color:#A5B4C6; font:inherit; font-size:16px; cursor:pointer; }
+  body.kton main { padding-bottom:110px; }
   .rnote { margin-top:14px; padding:14px; border-radius:14px; background:rgba(236,72,153,.12); border:1px solid rgba(236,72,153,.4); } .rnote .rb { display:flex; gap:8px; margin-top:10px; } .rnote button { flex:1; font:inherit; font-weight:700; padding:9px; border-radius:10px; border:0; background:#2DD4BF; } .rnote button.n { background:rgba(255,255,255,.14); color:#fff; }
   .who span { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#EC4899; color:#fff; font-weight:800; margin-right:6px; }
 </style>
@@ -180,7 +187,16 @@
   <a class="cbtn" href="/confirmed" style="margin-top:16px">Open the calling list ›</a>
   <div class="sign">With warm regards,<br><b>Core Committee</b> · TPIST Silver Jubilee Reunion</div>
 </main>
+<aside class="ktchip" id="ktchip" hidden>
+  <img src="/brand/kalkitec-mark.png" alt="" width="36" height="36">
+  <a class="ktt" href="https://www.kalkitec.com" target="_blank" rel="noopener"><b>Kalki Tec</b><span>Tech Training &amp; AI Software<br>www.kalkitec.com</span></a>
+  <a class="ktf" href="https://whatsapp.com/channel/0029VbDvxL40VycQ2w3IQn1I" target="_blank" rel="noopener">Follow<br>channel</a>
+  <button type="button" class="ktx" id="ktx" aria-label="Close">✕</button>
+</aside>
 <script>
+(() => { let off = false; try { off = sessionStorage.getItem('ktOff') === '1'; } catch (e) {}
+  if (off) return; const c = document.getElementById('ktchip'); c.hidden = false; document.body.classList.add('kton');
+  document.getElementById('ktx').addEventListener('click', () => { c.hidden = true; document.body.classList.remove('kton'); try { sessionStorage.setItem('ktOff', '1'); } catch (e) {} }); })();
 (() => { let id = '', CU = '', CC = ''; try { CU = localStorage.getItem('callBy') || ''; CC = localStorage.getItem('callCode') || ''; } catch (e) {} const IS_NV = /naveen/i.test(CU); try { id = localStorage.getItem('ecVoter') || ''; if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ecVoter', id); } } catch (e) {}
   const show = d => { const r = d.radhika || 0, n = d.naveen || 0, t = r + n;
     document.getElementById('vR').textContent = r; document.getElementById('vN').textContent = n; document.getElementById('vT').textContent = t; document.getElementById('vRl').textContent = r === 1 ? 'vote' : 'votes'; document.getElementById('vNl').textContent = n === 1 ? 'vote' : 'votes'; document.getElementById('vTl').textContent = t === 1 ? 'vote' : 'votes';
