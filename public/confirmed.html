@@ -41,6 +41,8 @@
   .sh h3 { margin:10px 0 0; font-family:Fraunces, serif; font-size:21px; } .sh p { margin:8px 0 0; color:var(--mut); font-size:14.5px; line-height:1.55; }
   .sh .lock { display:inline-block; margin-top:12px; font-size:13px; font-weight:700; color:#92400E; background:#FEF3C7; padding:5px 11px; border-radius:99px; }
   .sh button { display:block; width:100%; margin-top:16px; font:inherit; font-weight:800; font-size:15.5px; padding:14px; border-radius:14px; border:0; background:#2DD4BF; color:#052E2B; cursor:pointer; }
+  .sh textarea { width:100%; box-sizing:border-box; margin-top:6px; font:inherit; font-size:14.5px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#FAF8F4; resize:vertical; }
+  .sbtn { display:block; margin-top:14px; padding:14px; border-radius:14px; background:#2DD4BF; color:#052E2B; font-weight:800; text-decoration:none; }
   .sh button.x { margin-top:8px; background:#F3F4F6; color:var(--ink); font-weight:600; }
   .mo { display:inline-block; margin-right:4px; margin-top:4px; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:99px; background:#FFEDD5; color:#9A3412; } .mo.my { background:#CCFBF1; color:#115E59; }
   .sum + .sum { margin-top:8px; }
@@ -74,9 +76,8 @@
 </main>
 <div class="sheet" id="sh" hidden><div class="sh">
   <span class="av" id="shAv"></span><h3 id="shN"></h3>
-  <div class="lock">🔒 Private details</div>
-  <p>Contact details and family information are shared only with the Core Committee. Request the committee for access.</p>
-  <button type="button" id="shReq">Request committee for access</button><button type="button" class="x" id="shX">Close</button>
+  <div id="shBody"></div>
+  <button type="button" class="x" id="shX">Close</button>
 </div></div>
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script>
@@ -106,15 +107,24 @@ const paint = () => { const q = document.getElementById('q').value.trim().toLowe
   document.getElementById('g').innerHTML = (ME && !q && !city ? `<div class="p me"><span class="av">${AV}</span><div style="min-width:0"><b>${esc(ME.name)} (you)</b><span class="stx ${ME.kind}">${esc(ME.label)}</span></div></div>` : '') + LIST.filter(x => x.name.toLowerCase().includes(q) && (!city || x.city === city)).map(x => `<div class="p"><span class="av">${AV}</span><div style="min-width:0"><b>${esc(x.name)}</b><div class="ok">✓ Attending</div><span class="mo ${x.month[1] === 'a' && x.month[2] === 'r' ? '' : 'my'}">📅 ${esc(x.month)}</span><span class="ct">📍 ${esc(x.city)}</span></div>
     <div class="tags"><span>👥 ${x.people === 1 ? 'Just me' : x.people + ' people'}</span><span class="d">🗓 ${x.days} day${x.days > 1 ? 's' : ''}</span></div></div>`).join(''); };
 document.getElementById('q').addEventListener('input', paint);
-let cur = '';
-document.getElementById('g').addEventListener('click', e => { const p = e.target.closest('.p'); if (!p) return; cur = p.querySelector('b').textContent;
-  document.getElementById('shAv').innerHTML = AV; document.getElementById('shN').textContent = cur;
-  const b = document.getElementById('shReq'); b.disabled = false; b.textContent = 'Request committee for access'; document.getElementById('sh').hidden = false; });
+let cur = '', CU = '', CC = '', MEM = null;
+try { CU = localStorage.getItem('callBy') || ''; CC = localStorage.getItem('callCode') || ''; } catch (e) {}
+const callApi = (p, o = {}) => fetch('/api/calls' + p, { ...o, headers: { 'content-type': 'application/json', 'x-call-user': CU, 'x-call-code': CC } }).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Please try again'); return d; });
+function sheetBody() { const box = document.getElementById('shBody');
+  if (!CU || !CC || CU === 'Admin') { box.innerHTML = `<p>Sign in to the calling list to message ${esc(cur)}.</p><a class="sbtn" href="/calls">Sign in ›</a>`; return; }
+  box.innerHTML = `<label for="shMsg" style="display:block;text-align:left;font-size:13px;font-weight:600;margin-top:14px">Message to ${esc(cur)}</label>
+    <textarea id="shMsg" rows="4">Hi ${esc(cur.split(' ')[0])}, this is ${esc(CU)} from the TPIST Silver Jubilee team. Thanks for confirming! Could you tell me how many people are coming with you, including family?</textarea>
+    <button type="button" id="shSend">Send message</button><p id="shErr" style="color:#B91C1C;font-size:13px;margin:6px 0 0"></p>`; }
+document.getElementById('g').addEventListener('click', e => { const p = e.target.closest('.p'); if (!p || p.classList.contains('me')) return; cur = p.querySelector('b').textContent;
+  document.getElementById('shAv').innerHTML = AV; document.getElementById('shN').textContent = cur; sheetBody(); document.getElementById('sh').hidden = false; });
 document.getElementById('shX').addEventListener('click', () => document.getElementById('sh').hidden = true);
-document.getElementById('sh').addEventListener('click', e => { if (e.target.id === 'sh') e.currentTarget.hidden = true; });
-document.getElementById('shReq').addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true;
-  try { await fetch('/api/confirmed/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: cur }) }); } catch (err) {}
-  b.textContent = '✓ Request sent to the Core Committee'; });
+document.getElementById('sh').addEventListener('click', async e => { if (e.target.id === 'sh') { e.currentTarget.hidden = true; return; }
+  if (e.target.id !== 'shSend') return; const b = e.target, err = document.getElementById('shErr'), text = document.getElementById('shMsg').value.trim(); if (!text) return;
+  b.disabled = true; err.textContent = '';
+  try { if (!MEM) MEM = (await callApi('')).members; const m = MEM.find(x => x.name.toLowerCase() === cur.toLowerCase()); if (!m) throw new Error('This batchmate is not on the calling list yet.');
+    await callApi('/' + m.id + '/message', { method: 'POST', body: JSON.stringify({ text }) });
+    document.getElementById('shBody').innerHTML = `<p style="color:#15803D;font-weight:700;margin-top:14px">✓ Message sent to ${esc(cur)}</p><a class="sbtn" href="/calls">Open the calling list ›</a>`;
+  } catch (x) { err.textContent = x.message; b.disabled = false; } });
 fetch('/api/confirmed', { cache: 'no-store' }).then(r => r.json()).then(d => { LIST = d.list; document.getElementById('n').textContent = LIST.length; document.getElementById('pp').textContent = d.people; drawMap(d.cities); document.getElementById('mMar').textContent = LIST.filter(x => x.month === 'March 2027').length; document.getElementById('mMay').textContent = LIST.filter(x => x.month === 'May 2027').length; paint(); });
 </script>
 </body>
