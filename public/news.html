@@ -141,7 +141,7 @@
       </div>
       <div class="vsb">VS</div>
       <div class="pair nums"><p><span id="vR">0</span><em id="vRl">votes</em></p><p><span id="vN">0</span><em id="vNl">votes</em></p></div>
-      <div class="btns" hidden><button type="button" class="vbtn r" data-vote="radhika">Vote Radhika</button><button type="button" class="vbtn n" data-vote="naveen">Vote Naveen</button></div>
+      <div class="btns"><button type="button" class="vbtn r" data-vote="radhika">Vote Radhika</button><button type="button" class="vbtn n" data-vote="naveen">Vote Naveen</button></div>
       <p class="etot">Secret vote · one per phone · <span id="vT">0</span> <em id="vTl">votes</em> so far</p>
       <div hidden><i id="ebR"></i><i id="ebN"></i></div>
     </div>
@@ -186,15 +186,15 @@
     document.getElementById('vR').textContent = r; document.getElementById('vN').textContent = n; document.getElementById('vT').textContent = t; document.getElementById('vRl').textContent = r === 1 ? 'vote' : 'votes'; document.getElementById('vNl').textContent = n === 1 ? 'vote' : 'votes'; document.getElementById('vTl').textContent = t === 1 ? 'vote' : 'votes';
     document.getElementById('ebR').style.width = (t ? r / t * 100 : 50) + '%'; document.getElementById('ebN').style.width = (t ? n / t * 100 : 50) + '%';
     if (d.mine) { document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = b.dataset.vote === d.mine ? '✓ Your vote' : 'Voted'; }); document.querySelectorAll('.cand').forEach(c => c.classList.toggle('mine', c.dataset.c === d.mine)); }
-    if (d.endsAt) END = d.endsAt; document.querySelector('.btns').hidden = !!d.noVote;
+    if (d.endsAt) END = d.endsAt; NOVOTE = !!d.noVote;
     if (d.closed) { document.querySelector('.live').innerHTML = 'Voting closed'; document.getElementById('ecEnd').textContent = 'Voting has ended'; if (!d.mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; }); } };
-  let END = Date.UTC(2026, 11, 20, 18, 29, 59);
+  let END = Date.UTC(2026, 11, 20, 18, 29, 59), NOVOTE = false;
   const tick = () => { const ms = Math.max(0, END - Date.now()), p = n => String(n).padStart(2, '0');
     document.getElementById('cdD').textContent = Math.floor(ms / 864e5); document.getElementById('cdH').textContent = p(Math.floor(ms / 36e5) % 24);
     document.getElementById('cdM').textContent = p(Math.floor(ms / 6e4) % 60); document.getElementById('cdS').textContent = p(Math.floor(ms / 1e3) % 60); };
   tick(); setInterval(tick, 1000);
   const load = () => fetch('/api/ecpoll?v=' + encodeURIComponent(id), { cache: 'no-store' }).then(r => r.json()).then(show).catch(() => {});
-  document.getElementById('elec').addEventListener('click', async e => { const b = e.target.closest('[data-vote]'); if (!b || b.disabled) return;
+  document.getElementById('elec').addEventListener('click', async e => { const b = e.target.closest('[data-vote]'); if (!b || b.disabled || NOVOTE) return;
     if (!confirm('Vote for ' + (b.dataset.vote === 'radhika' ? 'Radhika Hegde' : 'Naveen') + '? You can vote only once.')) return;
     document.querySelectorAll('.vbtn').forEach(x => x.disabled = true);
     try { const r = await fetch('/api/ecpoll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ c: b.dataset.vote, v: id }) }); show(await r.json()); } catch (err) { load(); } });
