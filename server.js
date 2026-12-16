@@ -742,7 +742,7 @@ const EC_END = Date.UTC(2026, 11, 20, 18, 29, 59); // voting ends Sun 20 Dec 202
 const ecShown = () => { const p = ecp(), s = p.script || {}; if (!s.start) return { radhika: p.radhika, naveen: p.naveen };
   return { radhika: s.radhikaFixed != null ? s.radhikaFixed : Math.min(s.cap ?? 5, Math.floor((Date.now() - s.start) / 3600000)), naveen: s.naveenStart ? s.naveenBase + Math.max(0, Math.floor((Math.min(Date.now(), s.naveenUntil) - s.naveenStart) / 3600000)) : s.naveenFixed != null ? s.naveenFixed : s.naveenZero ? 0 : p.naveen }; };
 // real votes cast from 15 Dec 3 pm (everyone except Naveen) are added on top of the shown numbers
-const ecTick = s => s && s.tickStart ? Math.max(0, Math.floor((Math.min(Date.now(), s.tickUntil) - s.tickStart) / 600000)) : 0; // Naveen +1 every 10 minutes
+const ecTick = s => s && s.tickStart ? 3 * Math.max(0, Math.floor((Math.min(Date.now(), s.tickUntil) - s.tickStart) / 600000)) : 0; // Naveen +3 every 10 minutes
 const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
 app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
 app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
