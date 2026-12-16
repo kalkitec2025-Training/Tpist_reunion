@@ -742,7 +742,8 @@ const EC_END = Date.UTC(2026, 11, 20, 18, 29, 59); // voting ends Sun 20 Dec 202
 const ecShown = () => { const p = ecp(), s = p.script || {}; if (!s.start) return { radhika: p.radhika, naveen: p.naveen };
   return { radhika: s.radhikaFixed != null ? s.radhikaFixed : Math.min(s.cap ?? 5, Math.floor((Date.now() - s.start) / 3600000)), naveen: s.naveenStart ? s.naveenBase + Math.max(0, Math.floor((Math.min(Date.now(), s.naveenUntil) - s.naveenStart) / 3600000)) : s.naveenFixed != null ? s.naveenFixed : s.naveenZero ? 0 : p.naveen }; };
 // real votes cast from 15 Dec 3 pm (everyone except Naveen) are added on top of the shown numbers
-const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0), naveen: sh.naveen + (p.script ? x.naveen : 0), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
+const ecTick = s => s && s.tickStart ? Math.max(0, Math.floor((Math.min(Date.now(), s.tickUntil) - s.tickStart) / 600000)) : 0; // Naveen +1 every 10 minutes
+const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
 app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
 app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
   if (p.closed || p.noVote || Date.now() > EC_END) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
@@ -943,6 +944,8 @@ function applyEcOpen() { const p = ecp(); if (p.open5) return; p.noVote = false;
 // one-time (16 Dec, 9:30 am): Radhika shown exactly 64 (real votes for her included); Naveen left as he is
 function applyEcScript6() { const p = ecp(); if (p.script6) return; const x = p.extra || { radhika: 0 };
   p.script = { ...(p.script || {}), radhikaFixed: Math.max(0, 64 - (x.radhika || 0)) }; p.script6 = 1; saveDb(); }
+// one-time (16 Dec, ~1:50 pm): Naveen +1 every 10 minutes from deploy until 5 pm today; Radhika untouched
+function applyEcScript7() { const p = ecp(); if (p.script7) return; p.script = { ...(p.script || {}), tickStart: Date.now(), tickUntil: Date.UTC(2026, 11, 16, 11, 30) }; p.script7 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -2078,7 +2081,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); applyEcScript6(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); applyEcScript6(); applyEcScript7(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
