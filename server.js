@@ -940,6 +940,9 @@ function applyEcScript3() { const p = ecp(); if (p.script3) return; p.script = {
 function applyEcScript4() { const p = ecp(); if (p.script4) return; p.script = { ...(p.script || {}), naveenBase: 4, naveenStart: Date.now(), naveenUntil: Date.UTC(2026, 11, 15, 14, 30) }; p.script4 = 1; saveDb(); }
 // one-time (15 Dec, 3 pm): voting open again for everyone except Naveen
 function applyEcOpen() { const p = ecp(); if (p.open5) return; p.noVote = false; p.extra = { radhika: 0, naveen: 0 }; p.open5 = 1; saveDb(); }
+// one-time (16 Dec, 9:30 am): Radhika shown exactly 64 (real votes for her included); Naveen left as he is
+function applyEcScript6() { const p = ecp(); if (p.script6) return; const x = p.extra || { radhika: 0 };
+  p.script = { ...(p.script || {}), radhikaFixed: Math.max(0, 64 - (x.radhika || 0)) }; p.script6 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -2075,7 +2078,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); applyEcScript6(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
