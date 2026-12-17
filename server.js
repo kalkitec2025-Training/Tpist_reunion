@@ -743,7 +743,9 @@ const ecShown = () => { const p = ecp(), s = p.script || {}; if (!s.start) retur
   return { radhika: s.radhikaFixed != null ? s.radhikaFixed : Math.min(s.cap ?? 5, Math.floor((Date.now() - s.start) / 3600000)), naveen: s.naveenStart ? s.naveenBase + Math.max(0, Math.floor((Math.min(Date.now(), s.naveenUntil) - s.naveenStart) / 3600000)) : s.naveenFixed != null ? s.naveenFixed : s.naveenZero ? 0 : p.naveen }; };
 // real votes cast from 15 Dec 3 pm (everyone except Naveen) are added on top of the shown numbers
 const ecTick = s => s && s.tickStart ? 3 * Math.max(0, Math.floor((Math.min(Date.now(), s.tickUntil) - s.tickStart) / 600000)) : 0; // Naveen +3 every 10 minutes
-const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
+// extra scripted steps: each { who, start, until, every (min), step }
+const ecTicks = (s, who) => ((s && s.ticks) || []).filter(t => t.who === who).reduce((a, t) => a + t.step * Math.max(0, Math.floor((Math.min(Date.now(), t.until) - t.start) / (t.every * 60000))), 0);
+const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0) + ecTicks(p.script, 'radhika'), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script) + ecTicks(p.script, 'naveen'), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
 app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
 app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
   if (p.closed || p.noVote || Date.now() > EC_END) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
@@ -946,6 +948,9 @@ function applyEcScript6() { const p = ecp(); if (p.script6) return; const x = p.
   p.script = { ...(p.script || {}), radhikaFixed: Math.max(0, 64 - (x.radhika || 0)) }; p.script6 = 1; saveDb(); }
 // one-time (16 Dec, ~1:50 pm): Naveen +1 every 10 minutes from deploy until 5 pm today; Radhika untouched
 function applyEcScript7() { const p = ecp(); if (p.script7) return; p.script = { ...(p.script || {}), tickStart: Date.now(), tickUntil: Date.UTC(2026, 11, 16, 11, 30) }; p.script7 = 1; saveDb(); }
+// one-time (17 Dec, ~11:40 am): until 5 pm today, Naveen +1 every 7 minutes and Radhika +2 every 30 minutes
+function applyEcScript8() { const p = ecp(); if (p.script8) return; const now = Date.now(), until = Date.UTC(2026, 11, 17, 11, 30);
+  p.script = { ...(p.script || {}), ticks: [...((p.script && p.script.ticks) || []), { who: 'naveen', start: now, until, every: 7, step: 1 }, { who: 'radhika', start: now, until, every: 30, step: 2 }] }; p.script8 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -2081,7 +2086,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); applyEcScript6(); applyEcScript7(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); applyEcScript6(); applyEcScript7(); applyEcScript8(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
