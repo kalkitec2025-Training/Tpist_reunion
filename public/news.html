@@ -143,7 +143,7 @@
     <div class="sp sp-l"></div><div class="sp sp-r"></div>
     <div class="ein">
       <div class="eh"><span class="live"><i></i>Voting open</span><p class="lab2">Event Coordinator election</p><h2>Pick a side</h2>
-        <div class="ecd"><small id="ecEnd">Voting ends Sun, 20 Dec · 11:59 pm</small><div class="ecdt" id="ecT"><span><b id="cdD">0</b>days</span><span><b id="cdH">00</b>hrs</span><span><b id="cdM">00</b>min</span><span><b id="cdS">00</b>sec</span></div></div></div>
+        <div class="ecd"><small id="ecEnd">Voting closes Sat, 19 Dec · 5:00 pm</small><div class="ecdt" id="ecT"><span><b id="cdD">0</b>days</span><span><b id="cdH">00</b>hrs</span><span><b id="cdM">00</b>min</span><span><b id="cdS">00</b>sec</span></div></div></div>
       <div class="pair">
         <div class="cand" data-c="radhika"><div class="cav none"><svg viewBox="0 0 24 24" width="70" height="70" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div><b>Radhika Hegde</b><small>Current coordinator</small></div>
         <div class="cand" data-c="naveen"><div class="cav"><img src="/fighters/naveen.jpg" alt="Naveen"></div><b>Naveen</b><small>Batchmate</small></div>
@@ -206,7 +206,7 @@
     if (d.mine) { document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = b.dataset.vote === d.mine ? '✓ Your vote' : 'Voted'; }); document.querySelectorAll('.cand').forEach(c => c.classList.toggle('mine', c.dataset.c === d.mine)); }
     if (d.endsAt) END = d.endsAt; NOVOTE = !!d.noVote;
     if (d.closed) { document.querySelector('.live').innerHTML = 'Voting closed'; document.getElementById('ecEnd').textContent = 'Voting has ended'; if (!d.mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; }); } };
-  let END = Date.UTC(2026, 11, 20, 18, 29, 59), NOVOTE = false;
+  let END = Date.UTC(2026, 11, 19, 11, 30, 0), NOVOTE = false;
   const tick = () => { const ms = Math.max(0, END - Date.now()), p = n => String(n).padStart(2, '0');
     document.getElementById('cdD').textContent = Math.floor(ms / 864e5); document.getElementById('cdH').textContent = p(Math.floor(ms / 36e5) % 24);
     document.getElementById('cdM').textContent = p(Math.floor(ms / 6e4) % 60); document.getElementById('cdS').textContent = p(Math.floor(ms / 1e3) % 60); };

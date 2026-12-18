@@ -737,7 +737,7 @@ app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store')
   res.json(n ? { note: n[1], me: { name: n[2], kind: n[3], label: n[4] } } : {}); });
 // Event Coordinator election: Radhika Hegde vs Naveen. One vote per phone; who voted for whom is never shown.
 const ecp = () => (db.ecPoll ||= { radhika: 0, naveen: 0, voters: {}, closed: false });
-const EC_END = Date.UTC(2026, 11, 20, 18, 29, 59); // voting ends Sun 20 Dec 2026, 11:59 pm IST
+const EC_END = Date.UTC(2026, 11, 19, 11, 30, 0); // voting closes early: Sat 19 Dec 2026, 5:00 pm IST
 // shown counts (15 Dec plan): Radhika goes up by 1 each hour from the start, stopping at 5; Naveen shows 0 until the admin decides
 const ecShown = () => { const p = ecp(), s = p.script || {}; if (!s.start) return { radhika: p.radhika, naveen: p.naveen };
   return { radhika: s.radhikaFixed != null ? s.radhikaFixed : Math.min(s.cap ?? 5, Math.floor((Date.now() - s.start) / 3600000)), naveen: s.naveenStart ? s.naveenBase + Math.max(0, Math.floor((Math.min(Date.now(), s.naveenUntil) - s.naveenStart) / 3600000)) : s.naveenFixed != null ? s.naveenFixed : s.naveenZero ? 0 : p.naveen }; };
