@@ -89,7 +89,9 @@
   .eh h2 { margin:6px 0 0; color:#fff; font-family:'Archivo Black', Inter, sans-serif; font-size:30px; line-height:1.05; text-transform:uppercase; letter-spacing:.01em; }
   .live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:5px 11px; border-radius:99px; background:rgba(15,27,45,.45); color:#BBF7D0; border:1px solid rgba(187,247,208,.4); }
   .live i { width:8px; height:8px; border-radius:50%; background:#22C55E; animation:pulse 1.4s infinite; }
-  .ecd { margin-top:12px; } .ecd small { display:block; font-size:12.5px; font-weight:700; opacity:.95; }
+  .ecd { margin-top:12px; } .ecd small { display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:99px; background:#FDE68A; color:#0F1B2D; font-size:13px; font-weight:800; box-shadow:0 0 0 3px rgba(253,230,138,.3), 0 6px 18px rgba(0,0,0,.25); animation:ecblink 1.6s ease-in-out infinite; }
+  @keyframes ecblink { 50% { box-shadow:0 0 0 6px rgba(253,230,138,.15), 0 0 24px rgba(253,230,138,.75); transform:scale(1.04); } }
+  .ecdt span { border-color:rgba(253,230,138,.55) !important; }
   .ecdt { display:flex; justify-content:center; gap:6px; margin-top:8px; } .ecdt span { min-width:56px; padding:6px 4px 5px; border-radius:12px; background:rgba(15,27,45,.55); border:1px solid rgba(255,255,255,.22); font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.95; }
   .ecdt b { display:block; font-family:'Archivo Black', sans-serif; font-size:22px; line-height:1.1; letter-spacing:0; color:#FDE68A; }
   .pair { display:flex; justify-content:space-between; margin-top:24px; } .pair > * { width:46%; text-align:center; }
@@ -143,7 +145,7 @@
     <div class="sp sp-l"></div><div class="sp sp-r"></div>
     <div class="ein">
       <div class="eh"><span class="live"><i></i>Voting open</span><p class="lab2">Event Coordinator election</p><h2>Pick a side</h2>
-        <div class="ecd"><small id="ecEnd">Voting closes Sat, 19 Dec · 5:00 pm</small><div class="ecdt" id="ecT"><span><b id="cdD">0</b>days</span><span><b id="cdH">00</b>hrs</span><span><b id="cdM">00</b>min</span><span><b id="cdS">00</b>sec</span></div></div></div>
+        <div class="ecd"><small id="ecEnd"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M5 3 2 6M19 3l3 3"/></svg>Closing early · Sat, 19 Dec · 5:00 pm</small><div class="ecdt" id="ecT"><span><b id="cdD">0</b>days</span><span><b id="cdH">00</b>hrs</span><span><b id="cdM">00</b>min</span><span><b id="cdS">00</b>sec</span></div></div></div>
       <div class="pair">
         <div class="cand" data-c="radhika"><div class="cav none"><svg viewBox="0 0 24 24" width="70" height="70" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div><b>Radhika Hegde</b><small>Current coordinator</small></div>
         <div class="cand" data-c="naveen"><div class="cav"><img src="/fighters/naveen.jpg" alt="Naveen"></div><b>Naveen</b><small>Batchmate</small></div>
@@ -205,7 +207,7 @@
     document.getElementById('ebR').style.width = (t ? r / t * 100 : 50) + '%'; document.getElementById('ebN').style.width = (t ? n / t * 100 : 50) + '%';
     if (d.mine) { document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = b.dataset.vote === d.mine ? '✓ Your vote' : 'Voted'; }); document.querySelectorAll('.cand').forEach(c => c.classList.toggle('mine', c.dataset.c === d.mine)); }
     if (d.endsAt) END = d.endsAt; NOVOTE = !!d.noVote;
-    if (d.closed) { document.querySelector('.live').innerHTML = 'Voting closed'; document.getElementById('ecEnd').textContent = 'Voting has ended'; if (!d.mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; }); } };
+    if (d.closed) { document.querySelector('.live').innerHTML = 'Voting closed'; document.getElementById('ecEnd').textContent = 'Voting has ended'; document.getElementById('ecEnd').style.animation = 'none'; if (!d.mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; }); } };
   let END = Date.UTC(2026, 11, 19, 11, 30, 0), NOVOTE = false;
   const tick = () => { const ms = Math.max(0, END - Date.now()), p = n => String(n).padStart(2, '0');
     document.getElementById('cdD').textContent = Math.floor(ms / 864e5); document.getElementById('cdH').textContent = p(Math.floor(ms / 36e5) % 24);
