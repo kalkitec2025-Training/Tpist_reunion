@@ -127,6 +127,13 @@
   .cmd-msg { margin:0; color:#4DFF2E; font-size:12.2px; line-height:1.55; font-weight:600; }
   .cmd-foot { margin-top:8px; padding-top:7px; border-top:1px dashed rgba(57,255,20,.35); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:10.5px; color:#8EFF7A; }
   .cmd-cur { display:inline-block; width:7px; height:13px; background:#39FF14; vertical-align:-2px; margin-left:3px; box-shadow:0 0 8px #39FF14; animation:cmdBlink 1s steps(2,start) infinite; }
+  .cmd-live.warn { color:#FACC15; } .cmd-live.warn b { background:#FACC15; box-shadow:0 0 6px #FACC15; }
+  .cmd-warn.warn { border-color:rgba(250,204,21,.7); background:rgba(250,204,21,.14); color:#FDE68A; }
+  .cmd-pipe { margin-top:9px; padding:8px 9px; border:1px solid rgba(57,255,20,.32); border-radius:8px; background:rgba(57,255,20,.05); font-size:10.5px; line-height:1.5; }
+  .cmd-prow { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; color:#B8FFA8; font-weight:700; margin-bottom:5px; }
+  .cmd-steps div { display:flex; justify-content:space-between; gap:8px; color:#5BD644; }
+  .cmd-steps div.active { color:#39FF14; font-weight:800; } .cmd-steps div.done { color:#8EFF7A; }
+  .cmd-steps div.warn { color:#FDE68A; font-weight:800; } .cmd-steps b { font-weight:700; }
   @keyframes cmdBlink { 50% { opacity:0; } }
   .ktchip { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:536px; margin:0 auto; z-index:50; display:flex; align-items:center; gap:10px; padding:10px 6px 10px 12px; border-radius:16px; background:#0F1B2D; color:#fff; box-shadow:0 12px 28px rgba(15,27,45,.35); animation:ktup .35s ease; }
   .ktchip[hidden] { display:none; } @keyframes ktup { from { transform:translateY(30px); opacity:0; } }
@@ -192,15 +199,24 @@
         <div class="cmd-bar">
           <span class="cmd-dots"><i class="d1"></i><i class="d2"></i><i class="d3"></i></span>
           <span>C:\AUDIT\ip_check.exe</span>
-          <span class="cmd-live"><b></b>LIVE</span>
+          <span class="cmd-live" id="cmdLive"><b></b><span id="cmdLiveTxt">LIVE</span></span>
         </div>
         <div class="cmd-body">
-          <div class="cmd-line">&gt; audit --poll=ec --extract-ips --at=17:00-IST</div>
-          <span class="cmd-warn">[!] DUPLICATE_VOTES_DETECTED</span>
-          <p class="cmd-msg">The numbers shown above for both parties include duplicate votes, which are strictly prohibited. After 5:00 pm IST, we will extract all backend IP logs, remove every duplicate vote, and announce the final winner.<span class="cmd-cur"></span></p>
+          <div class="cmd-line" id="cmdLine">&gt; audit --poll=ec --extract-ips --at=17:00-IST</div>
+          <span class="cmd-warn" id="cmdWarn">[!] DUPLICATE_VOTES_DETECTED</span>
+          <p class="cmd-msg"><span id="cmdMsg">The numbers shown above for both parties include duplicate votes, which are strictly prohibited. After 5:00 pm IST, we will extract all backend IP logs, remove every duplicate vote, and announce the final winner.</span><span class="cmd-cur"></span></p>
+          <div class="cmd-pipe">
+            <div class="cmd-prow"><span id="cmdPbar">AUDIT_WINDOW: [░░░░░░░░░░] 0%</span><span id="cmdTleft">T-00:00:00</span></div>
+            <div class="cmd-steps">
+              <div id="cs1" class="active"><span>[●] POLL_MONITOR</span><b>ACTIVE</b></div>
+              <div id="cs2"><span>[ ] FREEZE_VOTES</span><b>17:00 IST</b></div>
+              <div id="cs3"><span>[ ] RUN_DEDUP_CHECK</span><b>PENDING</b></div>
+              <div id="cs4"><span>[ ] ANNOUNCE_WINNER</span><b>PENDING</b></div>
+            </div>
+          </div>
           <div class="cmd-foot">
-            <span>STATUS: PENDING_17:00_IST</span>
-            <span>ACTION: DEDUP_BY_IP</span>
+            <span id="cmdFootL">STATUS: PENDING_17:00_IST</span>
+            <span id="cmdFootR">ACTION: DEDUP_BY_IP</span>
           </div>
         </div>
       </div>
@@ -256,19 +272,78 @@
     document.getElementById('vR').textContent = r; document.getElementById('vN').textContent = n; document.getElementById('vT').textContent = t; document.getElementById('vRl').textContent = r === 1 ? 'vote' : 'votes'; document.getElementById('vNl').textContent = n === 1 ? 'vote' : 'votes'; document.getElementById('vTl').textContent = t === 1 ? 'vote' : 'votes';
     document.getElementById('ebR').style.width = (t ? r / t * 100 : 50) + '%'; document.getElementById('ebN').style.width = (t ? n / t * 100 : 50) + '%';
     if (d.mine) { document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = b.dataset.vote === d.mine ? '✓ Your vote' : 'Voted'; }); document.querySelectorAll('.cand').forEach(c => c.classList.toggle('mine', c.dataset.c === d.mine)); }
-    if (d.endsAt) END = d.endsAt; NOVOTE = !!d.noVote;
+    if (d.endsAt) END = d.endsAt; NOVOTE = !!d.noVote; MINE = d.mine || null; SERVER_CLOSED = !!d.closed;
     document.getElementById('btN').textContent = n; document.getElementById('btR').textContent = r;
     const ph = document.getElementById('brkPh'), H = document.getElementById('brkH'), P = document.getElementById('brkP'), gap = Math.abs(n - r), vv = x => x === 1 ? 'vote' : 'votes';
-    if (n > r) { ph.innerHTML = '<img src="/fighters/naveen.jpg" alt="Naveen">'; H.textContent = d.closed ? 'Naveen wins' : 'Naveen surges ahead'; P.textContent = (d.closed ? 'Won' : 'Leads') + ' Radhika by ' + gap + ' ' + vv(gap) + ' in the Event Coordinator race'; }
-    else if (r > n) { ph.innerHTML = document.getElementById('silTpl').innerHTML; H.textContent = d.closed ? 'Radhika wins' : 'Radhika surges ahead'; P.textContent = (d.closed ? 'Won' : 'Leads') + ' Naveen by ' + gap + ' ' + vv(gap) + ' in the Event Coordinator race'; }
-    else { ph.innerHTML = document.getElementById('silTpl').innerHTML; H.textContent = 'Neck and neck'; P.textContent = 'Radhika and Naveen are tied on ' + n + ' ' + vv(n); }
-    if (d.closed) { document.getElementById('btL').textContent = 'FINAL'; document.getElementById('brkCl').textContent = 'Voting closed'; }
-    if (d.closed) { document.querySelector('.live').innerHTML = 'Voting closed'; document.getElementById('ecEnd').textContent = 'Voting has ended'; document.getElementById('ecEnd').style.animation = 'none'; if (!d.mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; }); } };
-  let END = Date.UTC(2026, 11, 19, 11, 30, 0), NOVOTE = false;
-  const tick = () => { const ms = Math.max(0, END - Date.now()), p = n => String(n).padStart(2, '0');
+    if (d.closed) {
+      ph.innerHTML = document.getElementById('silTpl').innerHTML;
+      H.textContent = 'Voting closed · Audit pending';
+      P.textContent = 'Final winner will be announced after the 5:00 pm IST IP audit';
+      document.getElementById('btL').textContent = 'AUDIT';
+      document.getElementById('brkCl').textContent = 'Voting closed';
+      applyClosedUi(d.mine);
+    } else if (n > r) { ph.innerHTML = '<img src="/fighters/naveen.jpg" alt="Naveen">'; H.textContent = 'Naveen surges ahead'; P.textContent = 'Leads Radhika by ' + gap + ' ' + vv(gap) + ' in the Event Coordinator race'; }
+    else if (r > n) { ph.innerHTML = document.getElementById('silTpl').innerHTML; H.textContent = 'Radhika surges ahead'; P.textContent = 'Leads Naveen by ' + gap + ' ' + vv(gap) + ' in the Event Coordinator race'; }
+    else { ph.innerHTML = document.getElementById('silTpl').innerHTML; H.textContent = 'Neck and neck'; P.textContent = 'Radhika and Naveen are tied on ' + n + ' ' + vv(n); } };
+  let END = Date.UTC(2026, 11, 19, 11, 30, 0), NOVOTE = false, MINE = null, SERVER_CLOSED = false, extractStart = null;
+  const AUDIT_START = Date.UTC(2026, 11, 19, 3, 30, 0);
+  const asciiBar = pct => { const f = Math.max(0, Math.min(10, Math.round(pct / 10))); return '[' + '█'.repeat(f) + '░'.repeat(10 - f) + '] ' + pct + '%'; };
+  const setStep = (id, cls, left, right) => { const el = document.getElementById(id); if (!el) return; el.className = cls; el.firstElementChild.textContent = left; el.lastElementChild.textContent = right; };
+  function applyClosedUi(mine) {
+    document.querySelector('.live').innerHTML = 'Voting closed';
+    const endEl = document.getElementById('ecEnd'); endEl.textContent = 'Voting ended · IP audit pending'; endEl.style.animation = 'none';
+    if (!mine) document.querySelectorAll('.vbtn').forEach(b => { b.disabled = true; b.textContent = 'Voting closed'; });
+    document.getElementById('brkPh').innerHTML = document.getElementById('silTpl').innerHTML;
+    document.getElementById('brkH').textContent = 'Voting closed · Audit pending';
+    document.getElementById('brkP').textContent = 'Final winner will be announced after the 5:00 pm IST IP audit';
+    document.getElementById('btL').textContent = 'AUDIT';
+    document.getElementById('brkCl').textContent = 'Voting closed';
+  }
+  const updateCmd = (now, ms) => {
+    const p = n => String(n).padStart(2, '0');
+    const live = document.getElementById('cmdLive'), liveTxt = document.getElementById('cmdLiveTxt');
+    const line = document.getElementById('cmdLine'), warn = document.getElementById('cmdWarn'), msg = document.getElementById('cmdMsg');
+    const pbar = document.getElementById('cmdPbar'), tleft = document.getElementById('cmdTleft');
+    const fL = document.getElementById('cmdFootL'), fR = document.getElementById('cmdFootR');
+    if (SERVER_CLOSED || now >= END) {
+      if (!extractStart) { extractStart = now; applyClosedUi(MINE); }
+      const elapsed = now - extractStart;
+      if (elapsed < 5000) {
+        const pct = Math.min(99, Math.max(8, Math.round(elapsed / 5000 * 100)));
+        live.className = 'cmd-live warn'; liveTxt.textContent = 'EXTRACTING';
+        line.textContent = '> extract_ips.exe --poll=ec --remove-duplicates';
+        warn.className = 'cmd-warn warn'; warn.textContent = '[~] EXTRACTING_BACKEND_IP_LOGS...';
+        msg.textContent = 'Voting closed at 5:00 pm IST. Extracting backend IP logs to identify and remove duplicate votes...';
+        pbar.textContent = 'LOG_SCAN: ' + asciiBar(pct); tleft.textContent = 'SCANNING...';
+        setStep('cs1', 'done', '[✓] POLL_MONITOR', 'DONE');
+        setStep('cs2', 'done', '[✓] FREEZE_VOTES', '17:00 IST');
+        setStep('cs3', 'warn', '[●] RUN_DEDUP_CHECK', 'RUNNING');
+        setStep('cs4', '', '[ ] ANNOUNCE_WINNER', 'PENDING');
+        fL.textContent = 'STATUS: EXTRACTING_LOGS'; fR.textContent = 'MODE: READ_ONLY';
+      } else {
+        live.className = 'cmd-live warn'; liveTxt.textContent = 'AUDIT';
+        line.textContent = '> audit_status --poll=ec --locked';
+        warn.className = 'cmd-warn warn'; warn.textContent = '[!] VOTING_CLOSED · IP_AUDIT_IN_PROGRESS';
+        msg.textContent = 'Voting closed at 5:00 pm IST. Backend IP audit and duplicate removal are in progress. Final winner will be announced shortly.';
+        pbar.textContent = 'LOG_EXTRACTION: ' + asciiBar(100); tleft.textContent = 'LOCKED';
+        setStep('cs1', 'done', '[✓] POLL_MONITOR', 'DONE');
+        setStep('cs2', 'done', '[✓] FREEZE_VOTES', 'LOCKED');
+        setStep('cs3', 'warn', '[●] RUN_DEDUP_CHECK', 'IN PROGRESS');
+        setStep('cs4', '', '[ ] ANNOUNCE_WINNER', 'PENDING');
+        fL.textContent = 'STATUS: AUDIT_IN_PROGRESS'; fR.textContent = 'WINNER: PENDING_REVIEW';
+      }
+      return;
+    }
+    const span = Math.max(1, END - AUDIT_START), pct = Math.max(0, Math.min(99, Math.round((now - AUDIT_START) / span * 100)));
+    const hh = Math.floor(ms / 36e5), mm = Math.floor(ms / 6e4) % 60, ss = Math.floor(ms / 1e3) % 60;
+    pbar.textContent = 'AUDIT_WINDOW: ' + asciiBar(pct);
+    tleft.textContent = 'T-' + p(hh) + ':' + p(mm) + ':' + p(ss);
+  };
+  const tick = () => { const now = Date.now(), ms = Math.max(0, END - now), p = n => String(n).padStart(2, '0');
     document.getElementById('cdD').textContent = Math.floor(ms / 864e5); document.getElementById('cdH').textContent = p(Math.floor(ms / 36e5) % 24);
     document.getElementById('cdM').textContent = p(Math.floor(ms / 6e4) % 60); document.getElementById('cdS').textContent = p(Math.floor(ms / 1e3) % 60);
-    document.getElementById('bD').textContent = Math.floor(ms / 864e5); document.getElementById('bH').textContent = p(Math.floor(ms / 36e5) % 24); document.getElementById('bM').textContent = p(Math.floor(ms / 6e4) % 60); document.getElementById('bS').textContent = p(Math.floor(ms / 1e3) % 60); };
+    document.getElementById('bD').textContent = Math.floor(ms / 864e5); document.getElementById('bH').textContent = p(Math.floor(ms / 36e5) % 24); document.getElementById('bM').textContent = p(Math.floor(ms / 6e4) % 60); document.getElementById('bS').textContent = p(Math.floor(ms / 1e3) % 60);
+    updateCmd(now, ms); };
   tick(); setInterval(tick, 1000);
   const load = () => fetch('/api/ecpoll?v=' + encodeURIComponent(id), { cache: 'no-store' }).then(r => r.json()).then(show).catch(() => {});
   document.getElementById('elec').addEventListener('click', async e => { const b = e.target.closest('[data-vote]'); if (!b || b.disabled || NOVOTE || IS_NV) return;
