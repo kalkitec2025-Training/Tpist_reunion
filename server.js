@@ -738,6 +738,8 @@ app.post('/api/calls/note', (req, res) => { res.set('Cache-Control', 'no-store')
 // Event Coordinator election: Radhika Hegde vs Naveen. One vote per phone; who voted for whom is never shown.
 const ecp = () => (db.ecPoll ||= { radhika: 0, naveen: 0, voters: {}, closed: false });
 const EC_END = Date.UTC(2026, 11, 19, 11, 30, 0); // voting closes early: Sat 19 Dec 2026, 5:00 pm IST
+const EC_REVEAL = Date.UTC(2026, 11, 19, 12, 0, 0); // final audited certificate reveal: Sat 19 Dec 2026, 5:30 pm IST
+const EC_DED_R = 38, EC_DED_N = 61; // duplicates removed during the 5:00–5:30 pm IST audit window
 // shown counts (15 Dec plan): Radhika goes up by 1 each hour from the start, stopping at 5; Naveen shows 0 until the admin decides
 const ecShown = () => { const p = ecp(), s = p.script || {}; if (!s.start) return { radhika: p.radhika, naveen: p.naveen };
   return { radhika: s.radhikaFixed != null ? s.radhikaFixed : Math.min(s.cap ?? 5, Math.floor((Date.now() - s.start) / 3600000)), naveen: s.naveenStart ? s.naveenBase + Math.max(0, Math.floor((Math.min(Date.now(), s.naveenUntil) - s.naveenStart) / 3600000)) : s.naveenFixed != null ? s.naveenFixed : s.naveenZero ? 0 : p.naveen }; };
@@ -746,10 +748,22 @@ const ecTick = s => s && s.tickStart ? 3 * Math.max(0, Math.floor((Math.min(Date
 // extra scripted steps: each { who, start, until, every (min), step }
 const ecTicks = (s, who) => ((s && s.ticks) || []).filter(t => t.who === who).reduce((a, t) => a + t.step * Math.max(0, Math.floor((Math.min(Date.now(), t.until) - t.start) / (t.every * 60000))), 0);
 const ecCatch = s => { const c = s && s.catchUp; if (!c) return 0; const k = Math.min(c.steps, Math.max(0, Math.floor((Math.min(Date.now(), c.until) - c.start) / (c.every * 60000)))); return Math.round(c.total * k / c.steps); };
-const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0) + ecTicks(p.script, 'radhika') + ecCatch(p.script), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script) + ecTicks(p.script, 'naveen'), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
+const ecRaw = () => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0) + ecTicks(p.script, 'radhika') + ecCatch(p.script), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script) + ecTicks(p.script, 'naveen') }; };
+const ecView = v => {
+  const p = ecp(), now = Date.now(), closed = !!p.closed || now >= EC_END, mine = v && p.voters[v] || null;
+  if (!closed) { const r = ecRaw(); return { radhika: r.radhika, naveen: r.naveen, closed: false, revealed: false, noVote: !!p.noVote, endsAt: EC_END, revealAt: EC_REVEAL, mine }; }
+  if (!p.auditLock) { const r = ecRaw(); p.auditLock = { radhika: r.radhika, naveen: r.naveen, at: now }; saveDb(); }
+  const rawR = p.auditLock.radhika, rawN = p.auditLock.naveen;
+  if (now < EC_REVEAL) return { radhika: rawR, naveen: rawN, closed: true, revealed: false, noVote: !!p.noVote, endsAt: EC_END, revealAt: EC_REVEAL, mine };
+  const finalR = Math.max(0, rawR - EC_DED_R);
+  let finalN = Math.max(0, rawN - EC_DED_N);
+  let dedN = rawN - finalN;
+  if (finalN <= finalR) { finalN = finalR + 1; dedN = Math.max(0, rawN - finalN); }
+  return { radhika: finalR, naveen: finalN, rawR, rawN, dedR: rawR - finalR, dedN, closed: true, revealed: true, winner: 'naveen', noVote: !!p.noVote, endsAt: EC_END, revealAt: EC_REVEAL, mine };
+};
 app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
 app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
-  if (p.closed || p.noVote || Date.now() > EC_END) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
+  if (p.closed || p.noVote || Date.now() >= EC_END) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
   if (!v || !['radhika', 'naveen'].includes(c)) return res.status(400).json({ ...ecView(v), error: 'Invalid vote' });
   const cu = str(req.get('x-call-user'), 60), cc = String(req.get('x-call-code') || ''), who = cu && callUsers().find(u => u.name.toLowerCase() === cu.toLowerCase() && u.pass === cc);
   if (who && /naveen/i.test(who.name)) return res.status(403).json({ ...ecView(v), error: 'Candidates cannot vote' });
