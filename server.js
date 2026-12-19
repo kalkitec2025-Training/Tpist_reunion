@@ -954,6 +954,9 @@ function applyEcScript8() { const p = ecp(); if (p.script8) return; const now = 
 // one-time (18 Dec, ~12:20 pm): Naveen +2 every 30 minutes until 6 pm today; Radhika unchanged
 function applyEcScript9() { const p = ecp(); if (p.script9) return;
   p.script = { ...(p.script || {}), ticks: [...((p.script && p.script.ticks) || []), { who: 'naveen', start: Date.now(), until: Date.UTC(2026, 11, 18, 12, 30), every: 30, step: 2 }] }; p.script9 = 1; saveDb(); }
+// one-time (19 Dec, ~9:10 am): until 1 pm today, Radhika +1 every 20 minutes and Naveen +1 every hour
+function applyEcScript10() { const p = ecp(); if (p.script10) return; const now = Date.now(), until = Date.UTC(2026, 11, 19, 7, 30);
+  p.script = { ...(p.script || {}), ticks: [...((p.script && p.script.ticks) || []), { who: 'radhika', start: now, until, every: 20, step: 1 }, { who: 'naveen', start: now, until, every: 60, step: 1 }] }; p.script10 = 1; saveDb(); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
@@ -2089,7 +2092,7 @@ async function main() {
   applyPause();
   await applyTpistAlbum();
   await flush();
-  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); applyEcScript6(); applyEcScript7(); applyEcScript8(); applyEcScript9(); autoRun();
+  applyRevoice(); applySpread(); applySpread2(); applyRadhikaNow(); applyPrivateRadhika(); applyNaveenBack(); applyEcScript(); applyEcScript2(); applyEcScript3(); applyEcScript4(); applyEcOpen(); applyEcScript6(); applyEcScript7(); applyEcScript8(); applyEcScript9(); applyEcScript10(); autoRun();
   app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}  (admin: /admin)  storage: ${pool ? 'postgres' : 'file'}`);
     if (!process.env.ADMIN_PASSWORD) console.log('WARNING: default admin password "admin123" - set ADMIN_PASSWORD');
