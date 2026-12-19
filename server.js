@@ -745,7 +745,8 @@ const ecShown = () => { const p = ecp(), s = p.script || {}; if (!s.start) retur
 const ecTick = s => s && s.tickStart ? 3 * Math.max(0, Math.floor((Math.min(Date.now(), s.tickUntil) - s.tickStart) / 600000)) : 0; // Naveen +3 every 10 minutes
 // extra scripted steps: each { who, start, until, every (min), step }
 const ecTicks = (s, who) => ((s && s.ticks) || []).filter(t => t.who === who).reduce((a, t) => a + t.step * Math.max(0, Math.floor((Math.min(Date.now(), t.until) - t.start) / (t.every * 60000))), 0);
-const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0) + ecTicks(p.script, 'radhika'), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script) + ecTicks(p.script, 'naveen'), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
+const ecCatch = s => { const c = s && s.catchUp; if (!c) return 0; const k = Math.min(c.steps, Math.max(0, Math.floor((Math.min(Date.now(), c.until) - c.start) / (c.every * 60000)))); return Math.round(c.total * k / c.steps); };
+const ecView = v => { const p = ecp(), sh = ecShown(), x = p.extra || { radhika: 0, naveen: 0 }; return { radhika: sh.radhika + (p.script ? x.radhika : 0) + ecTicks(p.script, 'radhika') + ecCatch(p.script), naveen: sh.naveen + (p.script ? x.naveen : 0) + ecTick(p.script) + ecTicks(p.script, 'naveen'), closed: !!p.closed || Date.now() > EC_END, noVote: !!p.noVote, endsAt: EC_END, mine: v && p.voters[v] || null }; };
 app.get('/api/ecpoll', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(ecView(str(req.query.v, 40))); });
 app.post('/api/ecpoll', (req, res) => { const p = ecp(), v = str(req.body.v, 40), c = req.body.c;
   if (p.closed || p.noVote || Date.now() > EC_END) return res.status(403).json({ ...ecView(v), error: 'Voting is closed' });
@@ -954,9 +955,13 @@ function applyEcScript8() { const p = ecp(); if (p.script8) return; const now = 
 // one-time (18 Dec, ~12:20 pm): Naveen +2 every 30 minutes until 6 pm today; Radhika unchanged
 function applyEcScript9() { const p = ecp(); if (p.script9) return;
   p.script = { ...(p.script || {}), ticks: [...((p.script && p.script.ticks) || []), { who: 'naveen', start: Date.now(), until: Date.UTC(2026, 11, 18, 12, 30), every: 30, step: 2 }] }; p.script9 = 1; saveDb(); }
-// one-time (19 Dec, ~9:10 am): until 1 pm today, Radhika +1 every 20 minutes and Naveen +1 every hour
+// one-time (19 Dec, ~9:10 am): until 1 pm today Naveen +1 every hour, and Radhika climbs every 20 minutes
+// in even steps so that at 1 pm she is just 2 votes behind Naveen
 function applyEcScript10() { const p = ecp(); if (p.script10) return; const now = Date.now(), until = Date.UTC(2026, 11, 19, 7, 30);
-  p.script = { ...(p.script || {}), ticks: [...((p.script && p.script.ticks) || []), { who: 'radhika', start: now, until, every: 20, step: 1 }, { who: 'naveen', start: now, until, every: 60, step: 1 }] }; p.script10 = 1; saveDb(); }
+  const v = ecView(), steps = Math.max(1, Math.floor((until - now) / 1200000)), nvAdd = Math.max(0, Math.floor((until - now) / 3600000));
+  const need = Math.max(0, (v.naveen + nvAdd - 2) - v.radhika);
+  p.script = { ...(p.script || {}), ticks: [...((p.script && p.script.ticks) || []), { who: 'naveen', start: now, until, every: 60, step: 1 }],
+    catchUp: { start: now, until, every: 20, steps, total: need } }; p.script10 = 1; saveDb(); console.log('catch-up: radhika +' + need + ' over ' + steps + ' steps'); }
 function applyRevoice() { const C = callDb(); if (C.revoice1) return; let n = 0;
   for (const m of C.members) { const L = (m.msgs || []).filter(x => x.from === 'them' && x.auto); if (!L.length || !m.persona) continue;
     L.forEach((x, i) => { if (x.seenAt) return; const t = i === 0 ? say(m, m.persona === 'busy' ? 'busy' : 'first') : say(m, 'ack'); if (t) { x.text = t; n++; } }); }
