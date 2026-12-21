@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalki Tec · Resuming 1 March 2027</title>
+<meta name="description" content="This application will resume on 1 March 2027. Kalki Tec — Tech Training & AI Software.">
+<meta name="theme-color" content="#FFF8F0">
+<link rel="icon" href="/brand/kalkitec-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+  :root { --or:#E07B1F; --or2:#F59E0B; --ink:#14110F; --mut:#6B6158; --bg:#FFF8F0; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { min-height:100%; }
+  body { font-family:Inter,system-ui,sans-serif; color:var(--ink); background:var(--bg);
+    background-image:radial-gradient(900px 500px at 110% -10%, rgba(245,158,11,.18), transparent 60%), radial-gradient(700px 500px at -20% 110%, rgba(224,123,31,.14), transparent 60%);
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:28px 18px calc(24px + env(safe-area-inset-bottom)); }
+  .wrap { width:100%; max-width:560px; flex:1; display:flex; flex-direction:column; justify-content:center; gap:22px; }
+  .logo { width:min(280px, 78%); height:auto; display:block; margin:0 auto 4px; }
+  .card { background:#fff; border-radius:22px; padding:26px 22px 22px; box-shadow:0 1px 0 rgba(0,0,0,.04), 0 18px 40px -18px rgba(120,60,10,.28); border:1px solid rgba(224,123,31,.18); position:relative; overflow:hidden; }
+  .card:before { content:''; position:absolute; left:0; right:0; top:0; height:5px; background:linear-gradient(90deg, var(--or), var(--or2)); }
+  .pill { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; background:#FFF1E2; color:#9A4A06; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .pill b { width:8px; height:8px; border-radius:50%; background:var(--or); animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(224,123,31,.55); } 50% { box-shadow:0 0 0 7px rgba(224,123,31,0); } }
+  h1 { font-family:Fraunces,Georgia,serif; font-weight:700; font-size:clamp(26px, 7vw, 36px); line-height:1.12; margin:14px 0 10px; letter-spacing:-.01em; }
+  h1 span { color:var(--or); }
+  .lead { color:var(--mut); font-size:15.5px; line-height:1.6; }
+  .date { margin:20px 0 6px; display:flex; align-items:center; gap:14px; padding:14px; border-radius:16px; background:linear-gradient(135deg,#FFF4E6,#FFFBF5); border:1px solid #F7D9B5; }
+  .cal { flex:none; width:62px; border-radius:12px; overflow:hidden; text-align:center; background:#fff; box-shadow:0 4px 10px -4px rgba(120,60,10,.3); }
+  .cal i { display:block; font-style:normal; font-size:11px; font-weight:800; letter-spacing:.1em; color:#fff; background:var(--or); padding:3px 0; }
+  .cal b { display:block; font-size:28px; font-weight:800; padding:4px 0 6px; }
+  .date strong { display:block; font-size:16px; }
+  .date small { color:var(--mut); font-size:13px; }
+  .cd { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:16px; }
+  .cd div { text-align:center; padding:10px 4px 8px; border-radius:12px; background:#14110F; color:#fff; }
+  .cd b { display:block; font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .cd span { font-size:10px; letter-spacing:.12em; color:#F7C58A; font-weight:700; }
+  .work { margin-top:18px; padding:14px; border-radius:14px; background:#FAFAF9; border:1px dashed #E4D8CB; }
+  .work .t { display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; }
+  .work .bar { margin-top:10px; height:8px; border-radius:99px; background:#F1E8DE; overflow:hidden; }
+  .work .bar i { display:block; height:100%; width:40%; border-radius:99px; background:linear-gradient(90deg,var(--or),var(--or2)); animation:slide 2.2s ease-in-out infinite; }
+  @keyframes slide { 0% { transform:translateX(-100%); } 100% { transform:translateX(260%); } }
+  .work p { margin-top:8px; color:var(--mut); font-size:13px; line-height:1.5; }
+  .spin { width:14px; height:14px; border-radius:50%; border:2px solid #F7D9B5; border-top-color:var(--or); animation:spin .9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .cta { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; margin-top:20px; padding:16px; border-radius:14px; text-decoration:none; color:#fff; font-weight:700; font-size:16px; background:linear-gradient(135deg,var(--or),#C25E0C); box-shadow:0 10px 22px -10px rgba(194,94,12,.7); }
+  .cta:active { transform:translateY(1px); }
+  .about { text-align:center; color:var(--mut); font-size:13.5px; line-height:1.6; }
+  .about b { color:var(--ink); }
+  .tags { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px; }
+  .tags span { padding:6px 11px; border-radius:999px; background:#fff; border:1px solid #F1E2D2; font-size:12.5px; font-weight:600; }
+  footer { margin-top:24px; text-align:center; font-size:12px; color:#9C9187; }
+  footer a { color:inherit; }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <img class="logo" src="/brand/kalkitec-logo.webp" alt="Kalki Tec — Think . Build . Transform" width="520" height="139">
+
+    <section class="card">
+      <span class="pill"><b></b>Temporarily paused</span>
+      <h1>This application will resume on <span>1 March 2027</span></h1>
+      <p class="lead">We have paused the application for now. Assignments are being worked on in the backend, and everything will be back when it reopens.</p>
+
+      <div class="date">
+        <div class="cal"><i>MAR</i><b>1</b></div>
+        <div><strong>Monday, 1 March 2027</strong><small>Application reopens</small></div>
+      </div>
+
+      <div class="cd" aria-label="Time until reopening">
+        <div><b id="d">–</b><span>DAYS</span></div>
+        <div><b id="h">–</b><span>HRS</span></div>
+        <div><b id="m">–</b><span>MIN</span></div>
+        <div><b id="s">–</b><span>SEC</span></div>
+      </div>
+
+      <div class="work">
+        <div class="t"><span class="spin"></span>Assignments in progress</div>
+        <div class="bar"><i></i></div>
+        <p>Our team is preparing and reviewing assignments in the backend. Nothing is needed from you right now.</p>
+      </div>
+
+      <a class="cta" href="https://www.kalkitec.com" rel="noopener">Visit www.kalkitec.com <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="about">
+      <b>Kalki Tec</b> · Tech Training &amp; AI Software
+      <div class="tags"><span>Tech Training</span><span>AI Software</span><span>Placements</span></div>
+    </section>
+  </main>
+  <footer>© <span id="yr">2026</span> Kalki Tec · <a href="https://www.kalkitec.com" rel="noopener">www.kalkitec.com</a></footer>
+
+<script>
+  const END = Date.parse('2027-03-01T00:00:00+05:30');
+  const pad = n => String(n).padStart(2, '0');
+  function tick() {
+    let t = Math.max(0, END - Date.now()) / 1000;
+    const d = Math.floor(t / 86400); t -= d * 86400;
+    const h = Math.floor(t / 3600); t -= h * 3600;
+    const m = Math.floor(t / 60), s = Math.floor(t - m * 60);
+    document.getElementById('d').textContent = d;
+    document.getElementById('h').textContent = pad(h);
+    document.getElementById('m').textContent = pad(m);
+    document.getElementById('s').textContent = pad(s);
+  }
+  tick(); setInterval(tick, 1000);
+  document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

@@ -579,6 +579,14 @@ function publicState(voterId) {
 
 // ======================================================================= app
 const app = express();
+// Paused until 1 Mar 2027: every page and API shows the Kalki Tec holding page. Data stays in the database untouched.
+const HOLD = path.join(__dirname, 'public', 'hold.html');
+app.use('/brand', express.static(path.join(__dirname, 'public', 'brand'), { maxAge: '1d' }));
+app.use((req, res) => {
+  res.set('Cache-Control', 'no-store'); res.set('Retry-After', '6000000');
+  if (req.path.startsWith('/api')) return res.status(503).json({ error: 'Paused until 1 March 2027' });
+  res.status(200).sendFile(HOLD);
+});
 const jsonSmall = express.json({ limit: '200kb' });
 app.use((req, res, next) => req.path === '/api/album/upload' ? next() : jsonSmall(req, res, next));
 app.use(cookieParser());
