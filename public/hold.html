@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Congratulations Naveen · TPIST Silver Jubilee Reunion</title>
 <meta name="description" content="Congratulations to Naveen, our new Event Coordinator. The TPIST Silver Jubilee Reunion app resumes on 1 March 2027. Presented by Kalki Tec.">
-<meta name="theme-color" content="#0B192C">
+<meta name="theme-color" content="#05030D">
 <link rel="icon" href="/brand/kalkitec-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Anton&display=swap" rel="stylesheet">
@@ -25,23 +25,33 @@
   .adtop .go { flex:none; padding:7px 11px; border-radius:999px; background:var(--or); color:#fff; font-size:12px; font-weight:700; }
   .sp { position:absolute; top:6px; right:8px; font-size:9px; letter-spacing:.12em; font-weight:700; color:#A79C90; text-transform:uppercase; }
 
-  /* congrats hero */
-  .hero { position:relative; margin-top:14px; border-radius:24px; overflow:hidden; color:#fff; text-align:center; padding:26px 20px 24px;
-    background:radial-gradient(500px 300px at 50% 0%, rgba(233,185,73,.35), transparent 70%), linear-gradient(160deg,#0B192C 0%,#13294A 60%,#0B192C 100%); }
-  .conf { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
-  .conf i { position:absolute; top:-14px; width:7px; height:12px; border-radius:2px; opacity:.9; animation:fall linear infinite; }
-  @keyframes fall { to { transform:translateY(560px) rotate(540deg); } }
-  .ribbon { display:inline-block; padding:6px 14px; border-radius:999px; background:rgba(233,185,73,.16); border:1px solid rgba(233,185,73,.55); color:var(--gold2); font-size:11.5px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; position:relative; }
-  .ph { position:relative; width:168px; height:168px; margin:18px auto 14px; border-radius:50%; padding:6px; background:conic-gradient(from 0deg,#E9B949,#FDE68A,#C8932B,#FDE68A,#E9B949); box-shadow:0 0 0 6px rgba(233,185,73,.15), 0 18px 40px -12px rgba(0,0,0,.6); animation:glow 2.6s ease-in-out infinite; }
-  @keyframes glow { 50% { box-shadow:0 0 0 12px rgba(233,185,73,.08), 0 18px 40px -12px rgba(0,0,0,.6); } }
-  .ph img { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; border:4px solid #0B192C; }
-  .ph .crown { position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:30px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
-  .hero h1 { font-family:Anton,Impact,sans-serif; font-weight:400; font-size:clamp(34px,10vw,46px); letter-spacing:.02em; line-height:1; text-transform:uppercase; position:relative;
-    background:linear-gradient(180deg,#FFF6D6,#E9B949); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .hero .name { font-family:Fraunces,Georgia,serif; font-weight:800; font-size:30px; margin-top:8px; position:relative; }
-  .hero .role { display:inline-flex; align-items:center; gap:8px; margin-top:10px; padding:8px 14px; border-radius:12px; background:#fff; color:var(--navy); font-weight:800; font-size:14px; position:relative; }
-  .hero .role span { color:var(--or); }
-  .hero p { margin:14px auto 0; max-width:400px; color:#C9D4E6; font-size:14.5px; line-height:1.6; position:relative; }
+  /* congrats hero: laser show */
+  .hero { position:relative; margin-top:14px; border-radius:24px; overflow:hidden; color:#fff; text-align:center; background:#05030D; padding:38px 18px 30px; min-height:600px; }
+  .fan { position:absolute; left:50%; bottom:-10px; width:0; height:0; pointer-events:none; }
+  .ray { position:absolute; left:-1.5px; bottom:0; width:3px; height:660px; transform-origin:50% 100%; border-radius:2px; }
+  .fanA { animation:swingA 5s ease-in-out infinite; } .fanB { opacity:.7; animation:swingB 6s ease-in-out infinite; }
+  @keyframes swingA { 0%,100% { transform:rotate(-10deg); } 50% { transform:rotate(10deg); } }
+  @keyframes swingB { 0%,100% { transform:rotate(12deg); } 50% { transform:rotate(-12deg); } }
+  .c1 { background:linear-gradient(0deg,#22D3EE,rgba(34,211,238,0)); box-shadow:0 0 10px #22D3EE; }
+  .c2 { background:linear-gradient(0deg,#E879F9,rgba(232,121,249,0)); box-shadow:0 0 10px #E879F9; }
+  .c3 { background:linear-gradient(0deg,#A3E635,rgba(163,230,53,0)); box-shadow:0 0 10px #A3E635; }
+  .c4 { background:linear-gradient(0deg,#F472B6,rgba(244,114,182,0)); box-shadow:0 0 8px #F472B6; }
+  .c5 { background:linear-gradient(0deg,#38BDF8,rgba(56,189,248,0)); box-shadow:0 0 8px #38BDF8; }
+  .smoke { position:absolute; left:-40px; right:-40px; bottom:0; height:220px; pointer-events:none; background:radial-gradient(ellipse at 30% 100%,rgba(148,163,184,.35),transparent 60%),radial-gradient(ellipse at 75% 100%,rgba(148,163,184,.3),transparent 60%); animation:smoke 7s ease-in-out infinite; }
+  @keyframes smoke { 50% { transform:translateX(30px); opacity:.6; } }
+  .hero .in { position:relative; }
+  .live { margin:0; font-size:11px; font-weight:800; letter-spacing:.32em; color:#5EEAD4; }
+  .ring { width:184px; height:184px; margin:40px auto 0; border-radius:50%; padding:6px; background:#05030D; animation:hue 4s linear infinite; box-shadow:0 0 30px 6px #22D3EE, inset 0 0 0 4px #22D3EE; }
+  .ring img { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+  @keyframes hue { 0%,100% { box-shadow:0 0 30px 6px #22D3EE, inset 0 0 0 4px #22D3EE; } 33% { box-shadow:0 0 30px 6px #E879F9, inset 0 0 0 4px #E879F9; } 66% { box-shadow:0 0 30px 6px #A3E635, inset 0 0 0 4px #A3E635; } }
+  .neon { margin:30px 0 0; font-family:Anton,Impact,sans-serif; font-weight:400; font-size:clamp(54px,17vw,70px); line-height:1; letter-spacing:.05em; color:#F0FDFF; text-shadow:0 0 6px #22D3EE,0 0 18px #22D3EE,0 0 34px #E879F9; animation:flick 3s steps(1) infinite; }
+  @keyframes flick { 0%,100% { opacity:1; } 91% { opacity:.55; } 93% { opacity:1; } 95% { opacity:.7; } }
+  .congo { margin:12px 0 0; font-size:18px; font-weight:800; letter-spacing:.12em; color:#F5D0FE; text-shadow:0 0 12px #E879F9; }
+  .hero .role { display:inline-block; margin-top:16px; padding:9px 18px; border-radius:999px; border:1.5px solid #5EEAD4; background:rgba(5,3,13,.6); font-size:14px; font-weight:700; color:#fff; }
+  .hero .role span { color:#5EEAD4; }
+  .hero p.thx { text-shadow:0 0 6px #05030D,0 0 12px #05030D; margin:16px auto 0; max-width:380px; color:#C7D2FE; font-size:14px; line-height:1.6; }
+  .reunion-tag { margin:16px 0 0; font-size:11.5px; letter-spacing:.14em; font-weight:700; color:#A5B4FC; }
+  @media (prefers-reduced-motion: reduce) { .fanA,.fanB,.smoke,.ring,.neon { animation:none; } }
 
   /* reunion highlight */
   .reu { position:relative; margin-top:14px; border-radius:22px; overflow:hidden; color:#fff; min-height:240px; display:flex; flex-direction:column; justify-content:flex-end; padding:20px;
@@ -111,13 +121,23 @@
 
   <main class="wrap">
     <section class="hero">
-      <div class="conf" id="conf"></div>
-      <span class="ribbon">🎉 Election result</span>
-      <div class="ph"><span class="crown">👑</span><img src="/fighters/naveen.jpg" alt="Naveen"></div>
-      <h1>Congratulations!</h1>
-      <div class="name">Naveen</div>
-      <div class="role">Our new <span>Event Coordinator</span></div>
-      <p>Thank you to every batchmate who voted. Naveen will lead the event planning for our Silver Jubilee Reunion. Wish him all the best!</p>
+      <div class="fan fanA" aria-hidden="true">
+        <span class="ray c1" style="transform:rotate(-38deg)"></span><span class="ray c2" style="transform:rotate(-22deg)"></span><span class="ray c3" style="transform:rotate(-6deg)"></span>
+        <span class="ray c1" style="transform:rotate(10deg)"></span><span class="ray c2" style="transform:rotate(26deg)"></span><span class="ray c3" style="transform:rotate(42deg)"></span>
+      </div>
+      <div class="fan fanB" aria-hidden="true">
+        <span class="ray c4" style="transform:rotate(-30deg)"></span><span class="ray c5" style="transform:rotate(-14deg)"></span><span class="ray c4" style="transform:rotate(18deg)"></span><span class="ray c5" style="transform:rotate(34deg)"></span>
+      </div>
+      <div class="smoke" aria-hidden="true"></div>
+      <div class="in">
+        <p class="live">LIVE · WINNER</p>
+        <div class="ring"><img src="/fighters/naveen.jpg" alt="Naveen"></div>
+        <h1 class="neon">NAVEEN</h1>
+        <p class="congo">CONGRATULATIONS!</p>
+        <div class="role">Our new <span>Event Coordinator</span></div>
+        <p class="thx">Thank you to every batchmate who voted. Naveen will lead the event planning for our Silver Jubilee Reunion. Wish him all the best!</p>
+        <p class="reunion-tag">TPIST SILVER JUBILEE REUNION</p>
+      </div>
     </section>
 
     <section class="reu">
@@ -176,9 +196,6 @@
     d_.textContent = d; h_.textContent = pad(h); m_.textContent = pad(m); s_.textContent = pad(s); }
   const d_ = document.getElementById('d'), h_ = document.getElementById('h'), m_ = document.getElementById('m'), s_ = document.getElementById('s');
   tick(); setInterval(tick, 1000);
-  const cols = ['#E9B949', '#FDE68A', '#F472B6', '#5EEAD4', '#ffffff', '#F59E0B'], conf = document.getElementById('conf');
-  for (let i = 0; i < 26; i++) { const e = document.createElement('i'); e.style.left = Math.random() * 100 + '%'; e.style.background = cols[i % cols.length];
-    e.style.animationDuration = (4 + Math.random() * 4) + 's'; e.style.animationDelay = (-Math.random() * 8) + 's'; conf.appendChild(e); }
 </script>
 </body>
 </html>
